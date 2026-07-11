@@ -4,11 +4,11 @@ High-performance MS-DOC (.doc binary Word) parser and renderer, compiled from Mo
 
 ## Project Status
 
-- ✅ **MoonBit国产开源生态大赛 OSC 2026 参赛项目**
-- ✅ **已发布到 mooncakes.io**: https://www.mooncakes.io/
-- ✅ **CI 验证通过**: GitHub Actions 全部成功
-- ✅ **测试覆盖**: 103 个测试全部通过
-- ✅ **项目规模**: 13,347 有效 MoonBit 代码行
+- �?**MoonBit国产开源生态大�?OSC 2026 参赛项目**
+- �?**已发布到 mooncakes.io**: https://www.mooncakes.io/
+- �?**CI 验证通过**: GitHub Actions 全部成功
+- �?**测试覆盖**: 103 个测试全部通过
+- �?**项目规模**: 13,347 有效 MoonBit 代码�?
 
 ## Features
 
@@ -27,10 +27,10 @@ One MoonBit source codebase, four build targets:
 
 | Target | Command | Output | Browser | Node.js | WASM Runtime |
 |--------|---------|--------|---------|---------|--------------|
-| **JS** | `moon build --target js --release` | `core.js` (~375KB) | ✅ ESM | ✅ | — |
-| **JS Worker** | `moon build --target js --release worker` | `worker.js` (~380KB) | ✅ Worker | — | — |
-| **WASM** | `moon build --target wasm --release` | `core.wasm` (~133KB) | ✅ JS bridge | — | ✅ WASMtime |
-| **WASM-GC** | `moon build --target wasm-gc --release` | `core.wasm` (~97KB) | ✅ JS string builtins | — | ✅ moon run |
+| **JS** | `moon build --target js --release` | `core.js` (~375KB) | �?ESM | �?| �?|
+| **JS Worker** | `moon build --target js --release worker` | `worker.js` (~380KB) | �?Worker | �?| �?|
+| **WASM** | `moon build --target wasm --release` | `core.wasm` (~133KB) | �?JS bridge | �?| �?WASMtime |
+| **WASM-GC** | `moon build --target wasm-gc --release` | `core.wasm` (~97KB) | �?JS string builtins | �?| �?moon run |
 
 Build all targets at once:
 
@@ -40,10 +40,10 @@ Build all targets at once:
 
 ### Which Target to Use?
 
-- **Browser (simplest)**: JS target — direct ESM import, no bridge needed
-- **Browser (threaded)**: JS Worker — parse in background thread, UI stays responsive
-- **Browser (performance)**: WASM — linear memory, near-native computation speed
-- **Browser (compact)**: WASM-GC — smallest binary, native JS string interop via `wasm:js-string` builtins
+- **Browser (simplest)**: JS target �?direct ESM import, no bridge needed
+- **Browser (threaded)**: JS Worker �?parse in background thread, UI stays responsive
+- **Browser (performance)**: WASM �?linear memory, near-native computation speed
+- **Browser (compact)**: WASM-GC �?smallest binary, native JS string interop via `wasm:js-string` builtins
 
 ## Usage
 
@@ -65,7 +65,7 @@ document.getElementById('viewer').innerHTML = `
 ### Web Worker Target
 
 ```javascript
-// worker_wrapper.js — bridges postMessage to MoonBit exports
+// worker_wrapper.js �?bridges postMessage to MoonBit exports
 import { worker_parse, worker_render, worker_parse_to_html }
   from '../_build/js/release/build/worker/worker.js';
 
@@ -123,7 +123,7 @@ function readRenderResult(structPtr) {
   };
 }
 
-// Call: returns (tag:i32, ptr:i32) — tag=1 success, tag=0 error
+// Call: returns (tag:i32, ptr:i32) �?tag=1 success, tag=0 error
 const inputPtr = allocBytes(uint8Array);
 const [tag, resultPtr] = render_ms_doc(inputPtr);
 if (tag === 1) {
@@ -167,10 +167,10 @@ This section documents the calling convention for MoonBit's `wasm` (linear memor
 All MoonBit objects in WASM linear memory follow this pattern:
 
 ```
-┌─────────────┬─────────────┬──────────────────────────┐
-│ refcount(i32)│ header(i32) │      data                │
-│  at ptr - 8  │  at ptr - 4 │   starting at ptr         │
-└─────────────┴─────────────┴──────────────────────────┘
+┌─────────────┬─────────────┬──────────────────────────�?
+�?refcount(i32)�?header(i32) �?     data                �?
+�? at ptr - 8  �? at ptr - 4 �?  starting at ptr         �?
+└─────────────┴─────────────┴──────────────────────────�?
 ```
 
 - **refcount** (`ptr - 8`): Reference count (managed by MoonBit runtime)
@@ -200,8 +200,8 @@ Strings are **UTF-16 encoded** (2 bytes per character).
 
 Functions that can raise return `(tag: i32, result: i32)`:
 
-- **tag = 0**: Error — `result` is an error string pointer
-- **tag = 1**: Success — `result` is the return value pointer
+- **tag = 0**: Error �?`result` is an error string pointer
+- **tag = 1**: Success �?`result` is the return value pointer
 
 ### Key Differences Between WASM Targets
 
@@ -261,38 +261,38 @@ moon test                                     # Run tests
 
 Serve the project root with any HTTP server, then open:
 
-- `demo/index.html` — Landing page
-- `demo/js.html` — JS target demo
-- `demo/wasm.html` — WASM linear memory demo
-- `demo/wasm-gc.html` — WASM-GC demo
-- `demo/worker.html` — Web Worker demo
+- `demo/index.html` �?Landing page
+- `demo/js.html` �?JS target demo
+- `demo/wasm.html` �?WASM linear memory demo
+- `demo/wasm-gc.html` �?WASM-GC demo
+- `demo/worker.html` �?Web Worker demo
 
 ## Project Structure
 
 ```
 msdoc-viewer-moonbit/
 ├── core/                    # Core parser + renderer (all targets)
-│   ├── cfb.mbt              # CFB/OLE container parser
-│   ├── fib.mbt              # File Information Block parser
-│   ├── clx.mbt              # CLX / Piece Table parser
-│   ├── parser.mbt           # Main MS-DOC parser
-│   ├── render.mbt           # HTML/CSS renderer
-│   ├── wasm_bridge.mbt      # WASM-GC hex-string bridge (conditional)
-│   ├── moon.pkg             # Multi-target exports config
-│   └── ...                  # binary, sprm, fkp, fonts, styles, etc.
+�?  ├── cfb.mbt              # CFB/OLE container parser
+�?  ├── fib.mbt              # File Information Block parser
+�?  ├── clx.mbt              # CLX / Piece Table parser
+�?  ├── parser.mbt           # Main MS-DOC parser
+�?  ├── render.mbt           # HTML/CSS renderer
+�?  ├── wasm_bridge.mbt      # WASM-GC hex-string bridge (conditional)
+�?  ├── moon.pkg             # Multi-target exports config
+�?  └── ...                  # binary, sprm, fkp, fonts, styles, etc.
 ├── worker/                  # Web Worker entry point
-│   ├── worker_entry.mbt     # MoonBit worker logic
-│   ├── worker_wrapper.js    # JS→MoonBit ESM bridge
-│   └── moon.pkg             # is-main + JS exports
+�?  ├── worker_entry.mbt     # MoonBit worker logic
+�?  ├── worker_wrapper.js    # JS→MoonBit ESM bridge
+�?  └── moon.pkg             # is-main + JS exports
 ├── test/                    # Tests
-│   ├── fixtures/            # Test .doc files (test1~test7.doc)
-│   └── ...                  # Unit tests + WASM entry
+�?  ├── fixtures/            # Test .doc files (test1~test7.doc)
+�?  └── ...                  # Unit tests + WASM entry
 ├── demo/                    # Browser demos
-│   ├── index.html           # Landing page
-│   ├── js.html              # JS target demo
-│   ├── wasm.html            # WASM demo
-│   ├── wasm-gc.html         # WASM-GC demo
-│   └── worker.html          # Web Worker demo
+�?  ├── index.html           # Landing page
+�?  ├── js.html              # JS target demo
+�?  ├── wasm.html            # WASM demo
+�?  ├── wasm-gc.html         # WASM-GC demo
+�?  └── worker.html          # Web Worker demo
 ├── build.bat                # Multi-target build script
 └── moon.mod.json            # MoonBit module config
 ```
@@ -301,15 +301,15 @@ msdoc-viewer-moonbit/
 
 The MS-DOC format uses a Compound File Binary (CFB) container with multiple streams:
 
-1. **CFB Parser** — Extracts streams from OLE container
-2. **FIB Parser** — Reads File Information Block
-3. **CLX Parser** — Recovers text via Piece Table
-4. **SPRM Decoder** — Decodes property modifiers
-5. **FKP Reader** — Reads format/property key pages
-6. **Styles Parser** — Parses style definitions
-7. **Properties** — Converts properties to state objects
-8. **Main Parser** — Orchestrates the full pipeline
-9. **HTML Renderer** — Converts parsed data to HTML+CSS
+1. **CFB Parser** �?Extracts streams from OLE container
+2. **FIB Parser** �?Reads File Information Block
+3. **CLX Parser** �?Recovers text via Piece Table
+4. **SPRM Decoder** �?Decodes property modifiers
+5. **FKP Reader** �?Reads format/property key pages
+6. **Styles Parser** �?Parses style definitions
+7. **Properties** �?Converts properties to state objects
+8. **Main Parser** �?Orchestrates the full pipeline
+9. **HTML Renderer** �?Converts parsed data to HTML+CSS
 
 ## License
 
@@ -324,3 +324,5 @@ distributed under the License is distributed on an "AS IS" BASIS,
 WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
+
+<!-- hook test -->
