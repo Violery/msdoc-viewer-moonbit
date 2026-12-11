@@ -40,10 +40,12 @@
 | core js 导出符号 | 声明 58 个，缺 5 个 `bench_*`；master 基线同样缺失，属既有问题 |
 | worker js 导出符号 | 12/12 全部存在 |
 | wasm 产物体积 | 218,763 B → 218,709 B（-0.02%） |
+| wasm-gc 产物体积 | 149,328 B → 149,172 B（-0.1%），导出符号 4/4 一致 |
 
 ## 已知差异与遗留
 
-1. **wasm-gc 产物体积 +6.2%**（149,172 B → 158,599 B）。原因是 `pkgtype(kind: "foreign_library")` 会让所有导出符号保留、无法被 DCE 裁掉。体积优先可去掉该声明（回到 149 KB，但会出现 `[0027]` 提示）；规范优先则保留现状。
+1. ~~wasm-gc 产物体积 +6.2%~~ —— **已更正，属测量口径错误**。此前按「release 目录下最大的 `.wasm`」取产物，误把 `test/confidential` 的 `confidential.wasm`（158,599 B）当成 `core.wasm`。严格对比（同一个 `core.wasm`，只切换 `pkgtype` 声明）：两种写法均为 149,172 B，字节数完全一致；导出表也完全相同（4 个符号）。结论：`pkgtype(kind: "foreign_library")` 对产物体积零影响，无需为体积放弃该声明。
+   对比方法：`moon build --release --target wasm-gc --target-dir <独立目录>` 各构建一次，只比较 `.../build/core/core.wasm`，并用 `_build/migration-logs/wasm-exports.mjs` 解析导出段核对符号。
 2. **`link.*.exports` 已废弃**，官方建议改用源码中的 `#export_name` 属性。本项目共 70 项导出，需逐个在函数上标注并用产物核对，建议单独一轮完成。
 3. **`test/confidential` 是 main 包却放了 `_test.mbt`**，未来版本不再为其生成黑盒测试；该目录已在 `.gitignore` 中，属本地测试夹具。
 4. 仓库缺 `.gitattributes`，`core.autocrlf=true` 导致每次构建刷 LF/CRLF 警告，建议加 `* text=auto eol=lf`。
