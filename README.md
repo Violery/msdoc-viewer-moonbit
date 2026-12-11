@@ -244,7 +244,8 @@ Functions that can raise return `(tag: i32, result: i32)`:
 
 ### Prerequisites
 
-- [MoonBit](https://www.moonbitlang.com/) toolchain (tested with moon v0.1.20260703, moonc v0.10.3)
+- [MoonBit](https://www.moonbitlang.com/) toolchain **1.0.0-rc2 or newer** (verified with moon v0.1.20261207, moonc v1.0.0-rc2)
+- Package `0.1.x` stays on the MoonBit `0.10.x` toolchain; `0.2.0` and later require MoonBit `1.0.0-rc2`
 
 ### Build
 
