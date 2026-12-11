@@ -1,0 +1,51 @@
+#!/bin/bash
+# Pre-commit hook: 白名单模式 — 仅允许指定目录和文件
+# 删除操作（D 状态）始终允许，仅检查新增/修改操作
+
+# === 允许的目录 ===
+ALLOWED_DIRS="^core/|^demo/|^test/|^worker/|^script/|^\.github/"
+
+# === 允许的根目录文件 ===
+ALLOWED_FILES="^\.gitignore$|^\.gitattributes$|^build\.bat$|^LICENSE$|^package\.json$|^moon\.mod\.json$|^moon\.mod$|^NOTICE$|^README\.md$|^serve\.json$|^proposal\.md$"
+
+# 获取暂存区文件列表及状态 (A=added, M=modified, D=deleted, etc.)
+STAGED=$(git diff --cached --name-status)
+
+if [ -z "$STAGED" ]; then
+  exit 0
+fi
+
+VIOLATIONS=""
+while IFS=$'\t' read -r status file; do
+  # 删除操作始终允许
+  if [ "$status" = "D" ]; then
+    continue
+  fi
+
+  # 检查是否匹配允许的目录
+  if echo "$file" | grep -qE "$ALLOWED_DIRS"; then
+    # 检查目录中是否有私有子目录
+    if echo "$file" | grep -qiE "confidential|private|secret|sensitive|internal"; then
+      VIOLATIONS="$VIOLATIONS\n  ? $file (私有子目录)"
+    fi
+    continue
+  fi
+  # 检查是否匹配允许的根文件
+  if echo "$file" | grep -qE "$ALLOWED_FILES"; then
+    continue
+  fi
+  # 不匹配任何白名单
+  VIOLATIONS="$VIOLATIONS\n  ? $file"
+done <<< "$STAGED"
+
+if [ -n "$VIOLATIONS" ]; then
+  echo ""
+  echo "? 以下文件不在白名单中，禁止提交："
+  echo -e "$VIOLATIONS"
+  echo ""
+  echo "允许的目录：core, demo, test, worker, script"
+  echo "允许的文件：.gitignore, build.bat, LICENSE, package.json, moon.mod, moon.mod.json, NOTICE, README.md, serve.json, proposal.md"
+  echo ""
+  echo "如需添加新文件到白名单，请修改 .git/hooks/pre-commit"
+  exit 1
+fi
