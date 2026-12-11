@@ -8,7 +8,7 @@ license = "Apache-2.0"
 
 readme = "README.md"
 
-repository = "https://github.com/XiaoChenxu1001/msdoc-viewer-moonbit"
+repository = "https://github.com/Violery/msdoc-viewer-moonbit"
 
 keywords = [
   "ms-doc",

@@ -1,7 +1,7 @@
 # MS-DOC Viewer MoonBit：高性能 MS-DOC 文档解析与渲染引擎
 
 ## 项目仓库链接
-- GitHub: https://github.com/XiaoChenxu1001/msdoc-viewer-moonbit
+- GitHub: https://github.com/Violery/msdoc-viewer-moonbit
 - Gitee: https://gitee.com/xcx-uming/msdoc-viewer-moonbit
 - mooncakes.io: https://www.mooncakes.io/
 
