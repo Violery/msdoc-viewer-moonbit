@@ -43,7 +43,7 @@ fn strip_field_markers_and_trim(text : String) -> String {
     return text[0:effective_end].to_owned()
   }
   // Slow path: strip markers, skip trailing terminator
-  let sb = StringBuilder::new()
+  let sb = StringBuilder::StringBuilder()
   i = 0
   while i < effective_end {
     let ch = text[i].to_int()
@@ -77,7 +77,7 @@ fn strip_field_markers(text : String) -> String {
     return text
   }
   // Slow path: strip markers
-  let sb = StringBuilder::new()
+  let sb = StringBuilder::StringBuilder()
   i = 0
   while i < len {
     let ch = text[i].to_int()
@@ -94,7 +94,7 @@ fn strip_field_markers(text : String) -> String {
 
 ///|
 /// Case-insensitive prefix match starting at offset
-fn ci_eq_prefix(s : String, offset : Int, prefix : String) -> Bool {
+fn ci_eq_prefix(s : String, offset : Int32, prefix : String) -> Bool {
   let plen = String::length(prefix)
   let mut i = 0
   while i < plen {
@@ -110,7 +110,7 @@ fn ci_eq_prefix(s : String, offset : Int, prefix : String) -> Bool {
 
 ///|
 /// Extract first quoted string or first whitespace-delimited token from body
-fn extract_quoted_or_first_token_from(body : String, start : Int) -> String {
+fn extract_quoted_or_first_token_from(body : String, start : Int32) -> String {
   let len = String::length(body)
   // Try quoted string
   let mut i = start
@@ -150,7 +150,7 @@ fn extract_quoted_or_first_token_from(body : String, start : Int) -> String {
 fn decode_field_instruction(instruction : String) -> FieldInstructionResult {
   let len = String::length(instruction)
   // Normalize internal whitespace: replace control chars and multiple spaces with single space
-  let normalized = StringBuilder::new()
+  let normalized = StringBuilder::StringBuilder()
   let mut prev_space = false
   let mut i = 0
   while i < len {
@@ -175,7 +175,7 @@ fn decode_field_instruction(instruction : String) -> FieldInstructionResult {
   }
   let remaining = len - start
   if remaining == 0 {
-    return FieldInstructionResult::{ instr_type: "unknown", href: "" }
+    return FieldInstructionResult::{ instr_type: "unknown", href: "", }
   }
   let _raw = inst_str[start:len].to_owned()
 
@@ -187,9 +187,9 @@ fn decode_field_instruction(instruction : String) -> FieldInstructionResult {
     }
     let href = extract_quoted_or_first_token_from(inst_str, bs)
     if href.length() > 0 {
-      return FieldInstructionResult::{ instr_type: "hyperlink", href }
+      return FieldInstructionResult::{ instr_type: "hyperlink", href, }
     }
-    return FieldInstructionResult::{ instr_type: "unknown", href: "" }
+    return FieldInstructionResult::{ instr_type: "unknown", href: "", }
   }
 
   // INCLUDEPICTURE (14 chars)
@@ -199,33 +199,33 @@ fn decode_field_instruction(instruction : String) -> FieldInstructionResult {
       bs += 1
     }
     let _target = extract_quoted_or_first_token_from(inst_str, bs)
-    return FieldInstructionResult::{ instr_type: "includePicture", href: "" }
+    return FieldInstructionResult::{ instr_type: "includePicture", href: "", }
   }
 
   // EMBED (5 chars)
   if remaining >= 5 && ci_eq_prefix(inst_str, start, "EMBED") {
-    return FieldInstructionResult::{ instr_type: "embed", href: "" }
+    return FieldInstructionResult::{ instr_type: "embed", href: "", }
   }
 
   // LINK (4 chars)
   if remaining >= 4 && ci_eq_prefix(inst_str, start, "LINK") {
-    return FieldInstructionResult::{ instr_type: "link", href: "" }
+    return FieldInstructionResult::{ instr_type: "link", href: "", }
   }
 
   // FORMTEXT (8 chars)
   if remaining >= 8 && ci_eq_prefix(inst_str, start, "FORMTEXT") {
-    return FieldInstructionResult::{ instr_type: "formtext", href: "" }
+    return FieldInstructionResult::{ instr_type: "formtext", href: "", }
   }
 
   // FORMCHECKBOX (12 chars)
   if remaining >= 12 && ci_eq_prefix(inst_str, start, "FORMCHECKBOX") {
-    return FieldInstructionResult::{ instr_type: "formcheckbox", href: "" }
+    return FieldInstructionResult::{ instr_type: "formcheckbox", href: "", }
   }
 
   // FORMDROPDOWN (12 chars)
   if remaining >= 12 && ci_eq_prefix(inst_str, start, "FORMDROPDOWN") {
-    return FieldInstructionResult::{ instr_type: "formdropdown", href: "" }
+    return FieldInstructionResult::{ instr_type: "formdropdown", href: "", }
   }
 
-  FieldInstructionResult::{ instr_type: "unknown", href: "" }
+  FieldInstructionResult::{ instr_type: "unknown", href: "", }
 }

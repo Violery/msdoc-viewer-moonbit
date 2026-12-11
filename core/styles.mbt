@@ -3,32 +3,32 @@
 ///|
 /// Style STDF base (10-byte header per style)
 priv struct StdfBase {
-  stk : Int
-  istd_base : Int
-  cupx : Int
-  istd_next : Int
+  stk : Int32
+  istd_base : Int32
+  cupx : Int32
+  istd_next : Int32
 }
 
 ///|
 /// STSHF header
 struct StyleHeader {
-  _cb_stshi : Int
-  _cstd : Int
-  _cb_std_base_in_file : Int
-  _ftc_asci : Int
-  _ftc_fe : Int
-  _ftc_other : Int
+  _cb_stshi : Int32
+  _cstd : Int32
+  _cb_std_base_in_file : Int32
+  _ftc_asci : Int32
+  _ftc_fe : Int32
+  _ftc_other : Int32
 }
 
 ///|
 /// Style definition
 pub struct StyleDefinition {
-  istd : Int
+  istd : Int32
   name : String
-  base_style : Int
-  next_style : Int
-  stk : Int
-  cupx : Int
+  base_style : Int32
+  next_style : Int32
+  stk : Int32
+  cupx : Int32
   para_properties : Array[DecodedProperty]
   char_properties : Array[DecodedProperty]
   table_properties : Array[DecodedProperty]
@@ -38,15 +38,15 @@ pub struct StyleDefinition {
 /// Style collection
 pub struct StyleCollection {
   styles : Array[StyleDefinition]
-  style_map : Map[Int, Int]
-  count : Int
+  style_map : Map[Int32, Int32]
+  count : Int32
   header : StyleHeader?
 }
 
 ///|
 /// Resolved style (with merged properties from base styles)
 pub struct ResolvedStyle {
-  style_ids : Array[Int]
+  style_ids : Array[Int32]
   para_props : Array[DecodedProperty]
   char_props : Array[DecodedProperty]
   table_props : Array[DecodedProperty]
@@ -57,7 +57,7 @@ pub struct ResolvedStyle {
 pub fn merge_property_arrays(
   arrays : Array[Array[DecodedProperty]],
 ) -> Array[DecodedProperty] {
-  let all = Array::new()
+  let all = Array(capacity=0)
   for array in arrays {
     for prop in array {
       all.push(prop)
@@ -65,7 +65,7 @@ pub fn merge_property_arrays(
   }
   // Use Map for O(1) dedup lookup instead of O(n) scan
   let seen = Map([], capacity=16)
-  let result : Array[DecodedProperty] = Array::new()
+  let result : Array[DecodedProperty] = Array(capacity=0)
   let mut i = all.length()
   while i > 0 {
     i -= 1
@@ -83,9 +83,9 @@ pub fn merge_property_arrays(
 pub fn split_properties_by_kind(
   properties : Array[DecodedProperty],
 ) -> (Array[DecodedProperty], Array[DecodedProperty], Array[DecodedProperty]) {
-  let para = Array::new()
-  let char = Array::new()
-  let table = Array::new()
+  let para = Array(capacity=0)
+  let char = Array(capacity=0)
+  let table = Array(capacity=0)
   for prop in properties {
     match prop.kind {
       "para" => para.push(prop)
@@ -99,7 +99,7 @@ pub fn split_properties_by_kind(
 
 ///|
 /// Parse Xstz string: u16 length, UTF-16LE chars, null terminator
-fn parse_xstz(bytes : ArrayView[Byte], offset : Int) -> (String, Int) {
+fn parse_xstz(bytes : ArrayView[Byte], offset : Int32) -> (String, Int32) {
   if offset + 2 > bytes.length() {
     return ("", offset)
   }
@@ -114,7 +114,7 @@ fn parse_xstz(bytes : ArrayView[Byte], offset : Int) -> (String, Int) {
 
 ///|
 /// Parse STDF base (10 bytes)
-fn parse_stdf_base(bytes : ArrayView[Byte], offset : Int) -> StdfBase {
+fn parse_stdf_base(bytes : ArrayView[Byte], offset : Int32) -> StdfBase {
   let reader = BinaryReader::from_view(bytes)
   let _w1 = reader.u16(offset)
   let w2 = reader.u16(offset + 2)
@@ -135,8 +135,8 @@ fn parse_stdf_base(bytes : ArrayView[Byte], offset : Int) -> StdfBase {
 /// Returns (cbUpx, styleId, properties, nextOffset)
 fn parse_lp_upx_papx(
   bytes : ArrayView[Byte],
-  offset : Int,
-) -> (Int, Int, Array[DecodedProperty], Int) {
+  offset : Int32,
+) -> (Int32, Int32, Array[DecodedProperty], Int32) {
   let reader = BinaryReader::from_view(bytes)
   let cb_upx = reader.u16(offset)
   let start = offset + 2
@@ -145,7 +145,7 @@ fn parse_lp_upx_papx(
   let style_id = if safe_end >= start + 2 { reader.u16(start) } else { 0 }
   let properties = if safe_end > start + 2 {
     let _grpprl_len = safe_end - start - 2
-    let grpprl_view = bytes.view(start=start + 2, end=safe_end)
+    let grpprl_view = bytes.exact_view(start=start + 2, end=safe_end)
     decode_grpprl(grpprl_view)
   } else {
     []
@@ -160,15 +160,15 @@ fn parse_lp_upx_papx(
 /// Returns (cbUpx, properties, nextOffset)
 fn parse_lp_upx_chpx(
   bytes : ArrayView[Byte],
-  offset : Int,
-) -> (Int, Array[DecodedProperty], Int) {
+  offset : Int32,
+) -> (Int32, Array[DecodedProperty], Int32) {
   let reader = BinaryReader::from_view(bytes)
   let cb_upx = reader.u16(offset)
   let start = offset + 2
   let end = start + cb_upx
   let safe_end = if end < bytes.length() { end } else { bytes.length() }
   let properties = if safe_end > start {
-    let grpprl_view = bytes.view(start~, end=safe_end)
+    let grpprl_view = bytes.exact_view(start~, end=safe_end)
     decode_grpprl(grpprl_view)
   } else {
     []
@@ -181,8 +181,8 @@ fn parse_lp_upx_chpx(
 /// Parse TAPX UPX: same as CHPX
 fn parse_lp_upx_tapx(
   bytes : ArrayView[Byte],
-  offset : Int,
-) -> (Int, Array[DecodedProperty], Int) {
+  offset : Int32,
+) -> (Int32, Array[DecodedProperty], Int32) {
   parse_lp_upx_chpx(bytes, offset)
 }
 
@@ -190,8 +190,8 @@ fn parse_lp_upx_tapx(
 /// Parse a single STD (Style Description)
 fn parse_style_std(
   std_bytes : ArrayView[Byte],
-  cb_std_base_in_file : Int,
-  istd : Int,
+  cb_std_base_in_file : Int32,
+  istd : Int32,
 ) -> StyleDefinition {
   if std_bytes.length() == 0 {
     return StyleDefinition::{
@@ -269,7 +269,7 @@ fn parse_style_std(
 ///|
 /// Parse style definitions from STSHF bytes
 pub fn parse_styles(stshf_bytes : ArrayView[Byte]) -> StyleCollection {
-  let styles = Array::new()
+  let styles = Array(capacity=0)
   if stshf_bytes.length() == 0 {
     return StyleCollection::{
       styles,
@@ -331,7 +331,7 @@ pub fn parse_styles(stshf_bytes : ArrayView[Byte]) -> StyleCollection {
     } else {
       stshf_bytes.length()
     }
-    let std_view = stshf_bytes.view(start=std_start, end=safe_end)
+    let std_view = stshf_bytes.exact_view(start=std_start, end=safe_end)
     let style = parse_style_std(std_view, cb_std_base_in_file, i)
     // Debug: encode info in name for istd=0
     if i == 0 && style.name.length() == 0 {
@@ -354,8 +354,11 @@ pub fn parse_styles(stshf_bytes : ArrayView[Byte]) -> StyleCollection {
 
 ///|
 /// Resolve a style by istd, merging base style properties recursively
-pub fn resolve_style(style_map : StyleCollection, istd : Int) -> ResolvedStyle {
-  let seen : Array[Bool] = Array::new()
+pub fn resolve_style(
+  style_map : StyleCollection,
+  istd : Int32,
+) -> ResolvedStyle {
+  let seen : Array[Bool] = Array(capacity=0)
   let result = resolve_style_inner(style_map, istd, seen)
   result
 }
@@ -364,8 +367,8 @@ pub fn resolve_style(style_map : StyleCollection, istd : Int) -> ResolvedStyle {
 /// Pre-resolve all unique styles into a cache
 pub fn pre_resolve_all_styles(
   style_map : StyleCollection,
-) -> Map[Int, ResolvedStyle] {
-  let cache : Map[Int, ResolvedStyle] = Map([], capacity=16)
+) -> Map[Int32, ResolvedStyle] {
+  let cache : Map[Int32, ResolvedStyle] = Map([], capacity=16)
   for style in style_map.styles {
     let istd = style.istd
     if !cache.contains(istd) {
@@ -378,8 +381,8 @@ pub fn pre_resolve_all_styles(
 ///|
 /// Resolve style from cache (O(1) lookup)
 pub fn resolve_style_from_cache(
-  cache : Map[Int, ResolvedStyle],
-  istd : Int,
+  cache : Map[Int32, ResolvedStyle],
+  istd : Int32,
 ) -> ResolvedStyle {
   match cache.get(istd) {
     Some(cached) => cached
@@ -397,7 +400,7 @@ pub fn resolve_style_from_cache(
 /// Internal recursive style resolver with cycle detection
 fn resolve_style_inner(
   style_map : StyleCollection,
-  istd : Int,
+  istd : Int32,
   seen : Array[Bool],
 ) -> ResolvedStyle {
   if istd < 0 || istd == 0x0fff {
@@ -450,28 +453,28 @@ fn resolve_style_inner(
     current_style.base_style,
     seen,
   )
-  let merged_para = Array::new()
+  let merged_para = Array(capacity=0)
   for p in base_resolved.para_props {
     merged_para.push(p)
   }
   for p in current_style.para_properties {
     merged_para.push(p)
   }
-  let merged_char = Array::new()
+  let merged_char = Array(capacity=0)
   for p in base_resolved.char_props {
     merged_char.push(p)
   }
   for p in current_style.char_properties {
     merged_char.push(p)
   }
-  let merged_table = Array::new()
+  let merged_table = Array(capacity=0)
   for p in base_resolved.table_props {
     merged_table.push(p)
   }
   for p in current_style.table_properties {
     merged_table.push(p)
   }
-  let all_ids = Array::new()
+  let all_ids = Array(capacity=0)
   for id in base_resolved.style_ids {
     all_ids.push(id)
   }
@@ -486,7 +489,10 @@ fn resolve_style_inner(
 
 ///|
 /// Get style by istd (O(1) via Map lookup)
-pub fn get_style(collection : StyleCollection, istd : Int) -> StyleDefinition? {
+pub fn get_style(
+  collection : StyleCollection,
+  istd : Int32,
+) -> StyleDefinition? {
   match collection.style_map.get(istd) {
     Some(idx) =>
       if idx >= 0 && idx < collection.styles.length() {

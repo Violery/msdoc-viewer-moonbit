@@ -21,7 +21,7 @@ pub fn escape_html_text(text : String) -> String {
     return text
   }
   // Single-pass escape
-  let result = StringBuilder::new()
+  let result = StringBuilder::StringBuilder()
   i = 0
   while i < len {
     let ch = text[i].to_int()
@@ -134,7 +134,7 @@ pub fn get_default_css() -> String {
 ///|
 /// Render attachments block to HTML
 fn render_attachments_html(items : Array[Asset]) -> String {
-  let result = StringBuilder::new()
+  let result = StringBuilder::StringBuilder()
   result <+ "<section class=\"msdoc-attachments\">"
   result <+ "<div class=\"msdoc-attachments-title\">Embedded attachments</div>"
   result <+ "<ul>"
@@ -207,7 +207,7 @@ pub fn render_parsed_with_css(
   }
 
   // Generate HTML
-  let html = StringBuilder::new()
+  let html = StringBuilder::StringBuilder()
   html <+ "<div class=\"msdoc-root\">"
   // Track textbox rendering state across paragraphs
   let mut textbox_render_index = 0
@@ -324,7 +324,11 @@ pub fn render_parsed_with_css(
 
 ///|
 /// Convert border object to CSS border string (faithful port of JS borderToCss)
-fn border_to_css(line_width : Int, border_type : Int, color : Int) -> String {
+fn border_to_css(
+  line_width : Int32,
+  border_type : Int32,
+  color : Int32,
+) -> String {
   let lw = if line_width <= 0 { 8 } else { line_width }
   let width = {
     let raw = lw * 13333 / (8 * 10000)
@@ -350,7 +354,7 @@ fn border_to_css(line_width : Int, border_type : Int, color : Int) -> String {
 ///|
 /// Render a single paragraph to HTML
 fn render_paragraph_html(para : ParagraphInfo, inline : Bool) -> String {
-  let style = StringBuilder::new()
+  let style = StringBuilder::StringBuilder()
 
   // text-align from alignment (always emit to match JS output)
   let align_str = css_text_align(para.align)
@@ -459,7 +463,7 @@ fn render_paragraph_html(para : ParagraphInfo, inline : Bool) -> String {
 
   let style_str = style.to_string()
   // Build CSS class list
-  let classes = StringBuilder::new()
+  let classes = StringBuilder::StringBuilder()
   classes <+ "msdoc-paragraph"
   if para.style_name.length() > 0 {
     let slug = slugify(para.style_name)
@@ -468,7 +472,7 @@ fn render_paragraph_html(para : ParagraphInfo, inline : Bool) -> String {
     }
   }
   let class_str = classes.to_string()
-  let result = StringBuilder::new()
+  let result = StringBuilder::StringBuilder()
   // Use heading tags for outline levels 0-8 (h1-h9)
   let tag = if inline {
     "div"
@@ -578,7 +582,7 @@ fn render_run_html(run : RenderRun) -> String {
           return "<span class=\"msdoc-form-field\"><input type=\"checkbox\" class=\"msdoc-form-checkbox\" disabled\{checked_attr}></span>"
         }
         "dropdown" => {
-          let options = StringBuilder::new()
+          let options = StringBuilder::StringBuilder()
           if ff.items.length() > 0 {
             for i in 0..<ff.items.length() {
               let selected = if i == ff.selected_index {
@@ -660,7 +664,7 @@ fn render_run_html(run : RenderRun) -> String {
   }
 
   // Layer 2+3: Inline style for everything else
-  let style = StringBuilder::new()
+  let style = StringBuilder::StringBuilder()
 
   if used_class == "" {
     // No class match — full inline style (original approach)
@@ -671,7 +675,7 @@ fn render_run_html(run : RenderRun) -> String {
       style <+ "font-style:italic;"
     }
     if is_strike || is_underline {
-      let deco_line = StringBuilder::new()
+      let deco_line = StringBuilder::StringBuilder()
       let mut deco_style_val = ""
       if is_strike {
         deco_line <+ "line-through"
@@ -833,7 +837,7 @@ fn render_run_html(run : RenderRun) -> String {
 ///|
 /// Render a table block to HTML
 fn render_table_html(table : TableBlock) -> String {
-  let result = StringBuilder::new()
+  let result = StringBuilder::StringBuilder()
   let depth_class = "msdoc-table-depth-\{table.depth}"
 
   // Compute table width and margin from table_state
@@ -931,7 +935,7 @@ fn render_table_html(table : TableBlock) -> String {
         continue
       }
 
-      let cell_style = StringBuilder::new()
+      let cell_style = StringBuilder::StringBuilder()
 
       // Cell width from meta
       match cell.meta {
@@ -954,9 +958,9 @@ fn render_table_html(table : TableBlock) -> String {
           if def.borders.length() >= 4 {
             // Helper to convert brc80 to CSS border string
             let brc_to_css = fn(
-              line_width : Int,
-              border_type : Int,
-              color_idx : Int,
+              line_width : Int32,
+              border_type : Int32,
+              color_idx : Int32,
             ) -> String? {
               // Match JS formula: Math.max(1, Math.round(((lineWidth ?? 8) / 8) * 1.3333))
               let lw = if line_width <= 0 { 8 } else { line_width }

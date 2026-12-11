@@ -4,7 +4,7 @@
 /// Decoded property
 pub struct DecodedProperty {
   name : String
-  value : Int
+  value : Int32
   extra : String
   kind : String
   range : ItcRange?
@@ -14,28 +14,28 @@ pub struct DecodedProperty {
 ///|
 /// Column range (first, lim) from ItcFirstLim
 pub struct ItcRange {
-  first : Int
-  lim : Int
+  first : Int32
+  lim : Int32
 }
 
 ///|
 /// Parsed Brc80 border record (4 bytes)
 pub struct Brc80Data {
-  raw : Int
-  line_width : Int
-  border_type : Int
-  color : Int
+  raw : Int32
+  line_width : Int32
+  border_type : Int32
+  color : Int32
 }
 
 ///|
 /// Parsed Tcgrf cell flags (2 bytes)
 pub struct TcgrfData {
-  raw : Int
-  horz_merge : Int
-  text_flow : Int
-  vert_merge : Int
-  vert_align : Int
-  fts_width : Int
+  raw : Int32
+  horz_merge : Int32
+  text_flow : Int32
+  vert_merge : Int32
+  vert_align : Int32
+  fts_width : Int32
   fit_text : Bool
   no_wrap : Bool
   hide_mark : Bool
@@ -45,7 +45,7 @@ pub struct TcgrfData {
 /// Parsed Tc80 cell record (20 bytes)
 pub struct Tc80Data {
   tcgrf : TcgrfData
-  w_width : Int
+  w_width : Int32
   borders_top : Brc80Data
   borders_left : Brc80Data
   borders_bottom : Brc80Data
@@ -55,33 +55,33 @@ pub struct Tc80Data {
 ///|
 /// Parsed TDefTable operand (sprmTDefTable 0xd608)
 pub struct TDefTableOperand {
-  cb : Int
-  number_of_columns : Int
-  rgdxa_center : Array[Int]
+  cb : Int32
+  number_of_columns : Int32
+  rgdxa_center : Array[Int32]
   cells : Array[Tc80Data]
 }
 
 ///|
 /// Parsed range+value operand (for vertMerge, vertAlign, setShd, fitText, etc.)
 pub struct RangeValueOperand {
-  cb : Int
+  cb : Int32
   range : ItcRange
-  value : Int
+  value : Int32
 }
 
 ///|
 /// Parsed range+width operand (for cellWidth, dxaCol, cellPadding, etc.)
 pub struct RangeWidthOperand {
-  cb : Int
+  cb : Int32
   range : ItcRange
-  fts_width : Int
-  width : Int
+  fts_width : Int32
+  width : Int32
 }
 
 ///|
 /// Parsed range+brc operand (for setBrc)
 pub struct RangeBrcOperand {
-  cb : Int
+  cb : Int32
   range : ItcRange
   border : Brc80Data
 }
@@ -89,27 +89,30 @@ pub struct RangeBrcOperand {
 ///|
 /// Parsed TTableWidth operand (for tableWidth, widthBefore, widthAfter)
 pub struct TTableWidthOperand {
-  fts_width : Int
-  width : Int
+  fts_width : Int32
+  width : Int32
 }
 
 ///|
 /// Parse ItcFirstLim (2 bytes: first, lim)
-pub fn parse_itc_first_lim(bytes : FixedArray[Byte], offset : Int) -> ItcRange {
+pub fn parse_itc_first_lim(
+  bytes : FixedArray[Byte],
+  offset : Int32,
+) -> ItcRange {
   let first = if offset < bytes.length() { bytes[offset].to_int() } else { 0 }
   let lim = if offset + 1 < bytes.length() {
     bytes[offset + 1].to_int()
   } else {
     0
   }
-  ItcRange::{ first, lim }
+  ItcRange::{ first, lim, }
 }
 
 ///|
 /// Parse Brc80 border record (4 bytes)
-pub fn parse_brc80(bytes : FixedArray[Byte], offset : Int) -> Brc80Data {
+pub fn parse_brc80(bytes : FixedArray[Byte], offset : Int32) -> Brc80Data {
   if offset + 4 > bytes.length() {
-    return Brc80Data::{ raw: 0, line_width: 0, border_type: 0, color: 0 }
+    return Brc80Data::{ raw: 0, line_width: 0, border_type: 0, color: 0, }
   }
   let brc = bytes[offset].to_int() |
     (bytes[offset + 1].to_int() << 8) |
@@ -118,12 +121,12 @@ pub fn parse_brc80(bytes : FixedArray[Byte], offset : Int) -> Brc80Data {
   let line_width = brc & 0xff
   let border_type = (brc >> 8) & 0xff
   let color = (brc >> 16) & 0xff
-  Brc80Data::{ raw: brc, line_width, border_type, color }
+  Brc80Data::{ raw: brc, line_width, border_type, color, }
 }
 
 ///|
 /// Parse Tcgrf cell flags (2 bytes)
-pub fn parse_tcgrf(bytes : FixedArray[Byte], offset : Int) -> TcgrfData {
+pub fn parse_tcgrf(bytes : FixedArray[Byte], offset : Int32) -> TcgrfData {
   let v = if offset + 2 <= bytes.length() {
     bytes[offset].to_int() | (bytes[offset + 1].to_int() << 8)
   } else {
@@ -144,7 +147,7 @@ pub fn parse_tcgrf(bytes : FixedArray[Byte], offset : Int) -> TcgrfData {
 
 ///|
 /// Parse Tc80 cell record (20 bytes)
-pub fn parse_tc80(bytes : FixedArray[Byte], offset : Int) -> Tc80Data {
+pub fn parse_tc80(bytes : FixedArray[Byte], offset : Int32) -> Tc80Data {
   if offset + 20 > bytes.length() {
     return Tc80Data::{
       tcgrf: parse_tcgrf(bytes, 0),
@@ -183,7 +186,7 @@ pub fn parse_tdef_table_operand(bytes : FixedArray[Byte]) -> TDefTableOperand {
   }
   let cb = bytes[0].to_int() | (bytes[1].to_int() << 8)
   let num_cols = bytes[2].to_int()
-  let rgdxa = Array::new()
+  let rgdxa = Array(capacity=0)
   let mut offset = 3
   let mut i = 0
   while i < num_cols + 1 && offset + 2 <= bytes.length() {
@@ -192,7 +195,7 @@ pub fn parse_tdef_table_operand(bytes : FixedArray[Byte]) -> TDefTableOperand {
     offset += 2
     i += 1
   }
-  let cells = Array::new()
+  let cells = Array(capacity=0)
   let mut j = 0
   while j < num_cols && offset + 20 <= bytes.length() {
     cells.push(parse_tc80(bytes, offset))
@@ -214,14 +217,14 @@ pub fn parse_range_value_operand(bytes : FixedArray[Byte]) -> RangeValueOperand 
   if bytes.length() < 1 {
     return RangeValueOperand::{
       cb: 0,
-      range: ItcRange::{ first: 0, lim: 0 },
+      range: ItcRange::{ first: 0, lim: 0, },
       value: 0,
     }
   }
   let cb = bytes[0].to_int()
   let range = parse_itc_first_lim(bytes, 1)
   let value = if bytes.length() > 3 { bytes[3].to_int() } else { 0 }
-  RangeValueOperand::{ cb, range, value }
+  RangeValueOperand::{ cb, range, value, }
 }
 
 ///|
@@ -231,7 +234,7 @@ pub fn parse_range_width_operand(bytes : FixedArray[Byte]) -> RangeWidthOperand 
   if bytes.length() < 1 {
     return RangeWidthOperand::{
       cb: 0,
-      range: ItcRange::{ first: 0, lim: 0 },
+      range: ItcRange::{ first: 0, lim: 0, },
       fts_width: 0,
       width: 0,
     }
@@ -246,7 +249,7 @@ pub fn parse_range_width_operand(bytes : FixedArray[Byte]) -> RangeWidthOperand 
   } else {
     0
   }
-  RangeWidthOperand::{ cb, range, fts_width, width }
+  RangeWidthOperand::{ cb, range, fts_width, width, }
 }
 
 ///|
@@ -256,14 +259,14 @@ pub fn parse_range_brc_operand(bytes : FixedArray[Byte]) -> RangeBrcOperand {
   if bytes.length() < 1 {
     return RangeBrcOperand::{
       cb: 0,
-      range: ItcRange::{ first: 0, lim: 0 },
+      range: ItcRange::{ first: 0, lim: 0, },
       border: parse_brc80(bytes, 0),
     }
   }
   let cb = bytes[0].to_int()
   let range = parse_itc_first_lim(bytes, 1)
   let border = parse_brc80(bytes, 3)
-  RangeBrcOperand::{ cb, range, border }
+  RangeBrcOperand::{ cb, range, border, }
 }
 
 ///|
@@ -280,12 +283,12 @@ pub fn parse_ttable_width_operand(
   } else {
     0
   }
-  TTableWidthOperand::{ fts_width, width }
+  TTableWidthOperand::{ fts_width, width, }
 }
 
 ///|
 /// Check if SPRM uses variable-length operand (first byte = cb byte count)
-fn is_variable_length_sprm(sprm : Int) -> Bool {
+fn is_variable_length_sprm(sprm : Int32) -> Bool {
   match sprm {
     0xc601
     | 0xc60d
@@ -313,7 +316,7 @@ fn is_variable_length_sprm(sprm : Int) -> Bool {
 
 ///|
 /// Get operand size for SPRM code
-pub fn get_sprm_operand_length(sprm : Int) -> Int {
+pub fn get_sprm_operand_length(sprm : Int32) -> Int32 {
   let op_type = (sprm >> 13) & 0x7
   match op_type {
     0 => 1
@@ -330,7 +333,7 @@ pub fn get_sprm_operand_length(sprm : Int) -> Int {
 
 ///|
 /// Get the kind (para/char/table) from SPRM group bits (bits 10-12)
-pub fn get_sprm_kind(sprm : Int) -> String {
+pub fn get_sprm_kind(sprm : Int32) -> String {
   let group = (sprm >> 10) & 0x7
   match group {
     1 => "para"
@@ -342,7 +345,7 @@ pub fn get_sprm_kind(sprm : Int) -> String {
 
 ///|
 /// Decode a single SPRM (uses ArrayView for zero-copy operand)
-pub fn decode_sprm(sprm : Int, operand : ArrayView[Byte]) -> DecodedProperty {
+pub fn decode_sprm(sprm : Int32, operand : ArrayView[Byte]) -> DecodedProperty {
   let name = match sprm {
     0x0800 => "fRMarkDel"
     0x0801 => "fRMark"
@@ -495,7 +498,7 @@ pub fn decode_sprm(sprm : Int, operand : ArrayView[Byte]) -> DecodedProperty {
     _ => "unknown"
   }
   // Helper to read signed 16-bit integer (matching JS DataView.getInt16)
-  let i16 = fn(bytes : ArrayView[Byte], offset : Int) -> Int {
+  let i16 = fn(bytes : ArrayView[Byte], offset : Int32) -> Int32 {
     let raw = bytes[offset].to_int() | (bytes[offset + 1].to_int() << 8)
     if raw > 0x7FFF {
       raw - 0x10000
@@ -519,7 +522,7 @@ pub fn decode_sprm(sprm : Int, operand : ArrayView[Byte]) -> DecodedProperty {
   // For table SPRMs with structured operands, parse properly
   if kind == "table" && operand.length() > 0 {
     // Helper to read i16 from ArrayView
-    let i16v = fn(b : ArrayView[Byte], off : Int) -> Int {
+    let i16v = fn(b : ArrayView[Byte], off : Int32) -> Int32 {
       if off + 2 <= b.length() {
         let raw = b[off].to_int() | (b[off + 1].to_int() << 8)
         if raw > 0x7FFF {
@@ -532,7 +535,7 @@ pub fn decode_sprm(sprm : Int, operand : ArrayView[Byte]) -> DecodedProperty {
       }
     }
     // Helper to read u16 from ArrayView
-    let u16v = fn(b : ArrayView[Byte], off : Int) -> Int {
+    let u16v = fn(b : ArrayView[Byte], off : Int32) -> Int32 {
       if off + 2 <= b.length() {
         b[off].to_int() | (b[off + 1].to_int() << 8)
       } else {
@@ -540,10 +543,10 @@ pub fn decode_sprm(sprm : Int, operand : ArrayView[Byte]) -> DecodedProperty {
       }
     }
     // Parse ItcRange from ArrayView
-    let range_from_view = fn(b : ArrayView[Byte], off : Int) -> ItcRange {
+    let range_from_view = fn(b : ArrayView[Byte], off : Int32) -> ItcRange {
       let first = if off < b.length() { b[off].to_int() } else { 0 }
       let lim = if off + 1 < b.length() { b[off + 1].to_int() } else { 0 }
-      ItcRange::{ first, lim }
+      ItcRange::{ first, lim, }
     }
     return match sprm {
       // merge (0x5624) and split (0x5625): cb, first, lim
@@ -698,7 +701,7 @@ pub fn decode_sprm(sprm : Int, operand : ArrayView[Byte]) -> DecodedProperty {
           value: packed,
           extra: "",
           kind,
-          range: Some(ItcRange::{ first: itc_first, lim: itc_lim }),
+          range: Some(ItcRange::{ first: itc_first, lim: itc_lim, }),
           operand_bytes: None,
         }
       }
@@ -769,7 +772,7 @@ pub fn decode_sprm(sprm : Int, operand : ArrayView[Byte]) -> DecodedProperty {
 ///|
 /// Decode GRPPRL (array of SPRMs)
 pub fn decode_grpprl(grpprl : ArrayView[Byte]) -> Array[DecodedProperty] {
-  let properties = Array::new()
+  let properties = Array(capacity=0)
   let mut offset = 0
   while offset + 2 <= grpprl.length() {
     let sprm = grpprl[offset].to_int() | (grpprl[offset + 1].to_int() << 8)
@@ -785,7 +788,10 @@ pub fn decode_grpprl(grpprl : ArrayView[Byte]) -> Array[DecodedProperty] {
       }
       let total_skip = cb + 1
       if offset + 2 + total_skip <= grpprl.length() {
-        let operand = grpprl.view(start=offset + 2, end=offset + 2 + total_skip)
+        let operand = grpprl.exact_view(
+          start=offset + 2,
+          end=offset + 2 + total_skip,
+        )
         properties.push(decode_sprm(sprm, operand))
       }
       offset += 2 + total_skip
@@ -798,7 +804,7 @@ pub fn decode_grpprl(grpprl : ArrayView[Byte]) -> Array[DecodedProperty] {
       let total_skip = cb + 1
       let data_start = offset + 2 + 1
       if offset + 2 + total_skip <= grpprl.length() {
-        let operand = grpprl.view(start=data_start, end=data_start + cb)
+        let operand = grpprl.exact_view(start=data_start, end=data_start + cb)
         properties.push(decode_sprm(sprm, operand))
       }
       offset += 2 + total_skip
@@ -812,16 +818,19 @@ pub fn decode_grpprl(grpprl : ArrayView[Byte]) -> Array[DecodedProperty] {
       let data_start = offset + 2 + 1
 
       if skip > 0 && offset + 2 + skip <= grpprl.length() {
-        let operand = grpprl.view(start=data_start, end=data_start + data_len)
+        let operand = grpprl.exact_view(
+          start=data_start,
+          end=data_start + data_len,
+        )
         properties.push(decode_sprm(sprm, operand))
       }
       offset += 2 + skip
     } else {
       let operand = if operand_len > 0 &&
         offset + 2 + operand_len <= grpprl.length() {
-        grpprl.view(start=offset + 2, end=offset + 2 + operand_len)
+        grpprl.exact_view(start=offset + 2, end=offset + 2 + operand_len)
       } else {
-        grpprl.view(start=0, end=0)
+        grpprl.exact_view(start=0, end=0)
       }
       properties.push(decode_sprm(sprm, operand))
       offset += 2 + operand_len

@@ -3,8 +3,8 @@
 ///|
 /// Construct a ParagraphInfo from parsed data (reduces 30-field duplication)
 fn make_paragraph(
-  cp_start : Int,
-  cp_end : Int,
+  cp_start : Int32,
+  cp_end : Int32,
   text : String,
   runs : Array[RenderRun],
   style_name : String,
@@ -49,7 +49,7 @@ fn make_paragraph(
 ///|
 /// Parse MS-DOC file
 pub fn parse_ms_doc(input : FixedArray[Byte]) -> MsDocParseResult raise {
-  let warnings = Array::new()
+  let warnings = Array(capacity=0)
 
   // Parse CFB container
   let container = parse_cfb(input, warnings)
@@ -197,7 +197,7 @@ pub fn parse_ms_doc(input : FixedArray[Byte]) -> MsDocParseResult raise {
   }
 
   // Read CLX bytes from table stream (zero-copy view)
-  let clx_view = table_bytes.view(start=fc_clx, end=fc_clx + lcb_clx)
+  let clx_view = table_bytes.exact_view(start=fc_clx, end=fc_clx + lcb_clx)
 
   // Parse piece table - find Pcdt marker (0x02)
   let clx_reader = BinaryReader::from_view(clx_view)
@@ -234,7 +234,7 @@ pub fn parse_ms_doc(input : FixedArray[Byte]) -> MsDocParseResult raise {
   }
 
   let lcb = clx_reader.u32(clx_offset + 1)
-  let plc_pcd_view = clx_view.view(
+  let plc_pcd_view = clx_view.exact_view(
     start=clx_offset + 5,
     end=clx_offset + 5 + lcb,
   )
@@ -270,14 +270,14 @@ pub fn parse_ms_doc(input : FixedArray[Byte]) -> MsDocParseResult raise {
   }
 
   // Read CP array
-  let cps = Array::new()
+  let cps = Array(capacity=0)
   for i in 0..<(pcd_count + 1) {
     cps.push(plc_reader.u32(i * 4))
   }
 
   // Extract text from each piece and build piece_entries in one pass
-  let document_text = StringBuilder::new()
-  let piece_entries = Array::new()
+  let document_text = StringBuilder::StringBuilder()
+  let piece_entries = Array(capacity=0)
   let mut piece_offset = (pcd_count + 1) * 4
   for i in 0..<pcd_count {
     let fc_raw = plc_reader.u32(piece_offset + 2)
@@ -319,7 +319,7 @@ pub fn parse_ms_doc(input : FixedArray[Byte]) -> MsDocParseResult raise {
   let clean_full_text = full_text
 
   // Extract textbox subdocument text
-  let textboxes = Array::new()
+  let textboxes = Array(capacity=0)
   let ccp_txbx = if cslw_offset + 2 + 9 * 4 + 4 <= word_bytes.length() {
     fib_reader.u32(cslw_offset + 2 + 9 * 4)
   } else {
@@ -354,7 +354,7 @@ pub fn parse_ms_doc(input : FixedArray[Byte]) -> MsDocParseResult raise {
   if textbox_full.length() > 0 &&
     lcb_plcftxbx_txt > 0 &&
     fc_plcftxbx_txt + lcb_plcftxbx_txt <= table_bytes.length() {
-    let txbx_view = table_bytes.view(
+    let txbx_view = table_bytes.exact_view(
       start=fc_plcftxbx_txt,
       end=fc_plcftxbx_txt + lcb_plcftxbx_txt,
     )
@@ -366,7 +366,7 @@ pub fn parse_ms_doc(input : FixedArray[Byte]) -> MsDocParseResult raise {
     }
 
     if txbx_count > 0 {
-      let txbx_cps = Array::new()
+      let txbx_cps = Array(capacity=0)
       for i in 0..<(txbx_count + 1) {
         txbx_cps.push(txbx_reader.u32(i * 4))
       }
@@ -469,7 +469,7 @@ pub fn parse_ms_doc(input : FixedArray[Byte]) -> MsDocParseResult raise {
   if hdr_txbx_full.length() > 0 &&
     lcb_plcfhdrtxbx_txt > 0 &&
     fc_plcfhdrtxbx_txt + lcb_plcfhdrtxbx_txt <= table_bytes.length() {
-    let hdr_txbx_view = table_bytes.view(
+    let hdr_txbx_view = table_bytes.exact_view(
       start=fc_plcfhdrtxbx_txt,
       end=fc_plcfhdrtxbx_txt + lcb_plcfhdrtxbx_txt,
     )
@@ -481,7 +481,7 @@ pub fn parse_ms_doc(input : FixedArray[Byte]) -> MsDocParseResult raise {
     }
 
     if hdr_txbx_count > 0 {
-      let hdr_txbx_cps = Array::new()
+      let hdr_txbx_cps = Array(capacity=0)
       for i in 0..<(hdr_txbx_count + 1) {
         hdr_txbx_cps.push(hdr_txbx_reader.u32(i * 4))
       }
@@ -554,8 +554,8 @@ pub fn parse_ms_doc(input : FixedArray[Byte]) -> MsDocParseResult raise {
   }
 
   // Extract header/footer subdocument text
-  let headers = Array::new()
-  let footers = Array::new()
+  let headers = Array(capacity=0)
+  let footers = Array(capacity=0)
 
   if ccp_hdd > 0 {
     // Header document starts after main story + footnote document
@@ -565,14 +565,14 @@ pub fn parse_ms_doc(input : FixedArray[Byte]) -> MsDocParseResult raise {
     let lcb_plcf_hdd = fib_reader.u32(fib_rgfc_lcb_start + 11 * 8 + 4)
 
     if lcb_plcf_hdd > 0 && fc_plcf_hdd + lcb_plcf_hdd <= table_bytes.length() {
-      let hdd_view = table_bytes.view(
+      let hdd_view = table_bytes.exact_view(
         start=fc_plcf_hdd,
         end=fc_plcf_hdd + lcb_plcf_hdd,
       )
       let hdd_reader = BinaryReader::from_view(hdd_view)
       // PlcfHdd contains (N+1) CPs and N 0-byte entries, total size = (N+1)*4
       let story_count = lcb_plcf_hdd / 4 - 1
-      let hdd_cps = Array::new()
+      let hdd_cps = Array(capacity=0)
       for i in 0..<(story_count + 1) {
         hdd_cps.push(hdd_reader.u32(i * 4))
       }
@@ -632,7 +632,7 @@ pub fn parse_ms_doc(input : FixedArray[Byte]) -> MsDocParseResult raise {
   )
 
   // Extract footnote subdocument text
-  let footnotes = Array::new()
+  let footnotes = Array(capacity=0)
 
   if ccp_ftn > 0 {
     // Parse PlcffndTxt to get individual footnote boundaries
@@ -641,14 +641,14 @@ pub fn parse_ms_doc(input : FixedArray[Byte]) -> MsDocParseResult raise {
 
     if lcb_plcffnd_txt > 0 &&
       fc_plcffnd_txt + lcb_plcffnd_txt <= table_bytes.length() {
-      let ftn_view = table_bytes.view(
+      let ftn_view = table_bytes.exact_view(
         start=fc_plcffnd_txt,
         end=fc_plcffnd_txt + lcb_plcffnd_txt,
       )
       let ftn_reader = BinaryReader::from_view(ftn_view)
       // PlcffndTxt contains (N+1) CPs for N footnotes
       let ftn_count = (lcb_plcffnd_txt - 4) / 4
-      let ftn_cps = Array::new()
+      let ftn_cps = Array(capacity=0)
       for i in 0..<(ftn_count + 1) {
         ftn_cps.push(ftn_reader.u32(i * 4))
       }
@@ -681,7 +681,7 @@ pub fn parse_ms_doc(input : FixedArray[Byte]) -> MsDocParseResult raise {
   }
 
   // Extract endnote subdocument text
-  let endnotes = Array::new()
+  let endnotes = Array(capacity=0)
 
   if ccp_edn > 0 {
     // Parse PlcfendTxt to get individual endnote boundaries
@@ -690,14 +690,14 @@ pub fn parse_ms_doc(input : FixedArray[Byte]) -> MsDocParseResult raise {
 
     if lcb_plcfend_txt > 0 &&
       fc_plcfend_txt + lcb_plcfend_txt <= table_bytes.length() {
-      let edn_view = table_bytes.view(
+      let edn_view = table_bytes.exact_view(
         start=fc_plcfend_txt,
         end=fc_plcfend_txt + lcb_plcfend_txt,
       )
       let edn_reader = BinaryReader::from_view(edn_view)
       // PlcfendTxt contains (N+1) CPs for N endnotes
       let edn_count = (lcb_plcfend_txt - 4) / 4
-      let edn_cps = Array::new()
+      let edn_cps = Array(capacity=0)
       for i in 0..<(edn_count + 1) {
         edn_cps.push(edn_reader.u32(i * 4))
       }
@@ -730,7 +730,7 @@ pub fn parse_ms_doc(input : FixedArray[Byte]) -> MsDocParseResult raise {
   }
 
   // Extract comment (annotation) subdocument text
-  let comments = Array::new()
+  let comments = Array(capacity=0)
 
   if ccp_atn > 0 {
     // Parse PlcfandTxt to get individual comment text boundaries
@@ -751,12 +751,12 @@ pub fn parse_ms_doc(input : FixedArray[Byte]) -> MsDocParseResult raise {
       fc_plcfand_ref + lcb_plcfand_ref <= table_bytes.length()
 
     if has_atn_txt && has_atn_ref {
-      let atn_txt_view = table_bytes.view(
+      let atn_txt_view = table_bytes.exact_view(
         start=fc_plcfand_txt,
         end=fc_plcfand_txt + lcb_plcfand_txt,
       )
       let atn_txt_reader = BinaryReader::from_view(atn_txt_view)
-      let atn_ref_view = table_bytes.view(
+      let atn_ref_view = table_bytes.exact_view(
         start=fc_plcfand_ref,
         end=fc_plcfand_ref + lcb_plcfand_ref,
       )
@@ -764,22 +764,22 @@ pub fn parse_ms_doc(input : FixedArray[Byte]) -> MsDocParseResult raise {
 
       // PlcfandTxt: (N+1) CPs for N comments (zero-byte data elements)
       let atn_count = (lcb_plcfand_txt - 4) / 4
-      let atn_txt_cps = Array::new()
+      let atn_txt_cps = Array(capacity=0)
       for i in 0..<(atn_count + 1) {
         atn_txt_cps.push(atn_txt_reader.u32(i * 4))
       }
 
       // PlcfandRef: (N+1) CPs + N ATRDPre10 (30 bytes each)
-      let atn_ref_cps = Array::new()
+      let atn_ref_cps = Array(capacity=0)
       for i in 0..<(atn_count + 1) {
         atn_ref_cps.push(atn_ref_reader.u32(i * 4))
       }
 
       // Parse author names from GrpXstAtnOwners (STTB format)
-      let authors = Array::new()
+      let authors = Array(capacity=0)
       if lcb_grpxstatnowners > 0 &&
         fc_grpxstatnowners + lcb_grpxstatnowners <= table_bytes.length() {
-        let owners_view = table_bytes.view(
+        let owners_view = table_bytes.exact_view(
           start=fc_grpxstatnowners,
           end=fc_grpxstatnowners + lcb_grpxstatnowners,
         )
@@ -858,7 +858,10 @@ pub fn parse_ms_doc(input : FixedArray[Byte]) -> MsDocParseResult raise {
   let stshf_fc = fib_reader.u32(fib_rgfc_lcb_start + 1 * 8)
   let stshf_lcb = fib_reader.u32(fib_rgfc_lcb_start + 1 * 8 + 4)
   let styles = if stshf_lcb > 0 {
-    let stshf_view = table_bytes.view(start=stshf_fc, end=stshf_fc + stshf_lcb)
+    let stshf_view = table_bytes.exact_view(
+      start=stshf_fc,
+      end=stshf_fc + stshf_lcb,
+    )
     parse_styles(stshf_view)
   } else {
     StyleCollection::{
@@ -891,7 +894,7 @@ pub fn parse_ms_doc(input : FixedArray[Byte]) -> MsDocParseResult raise {
   let resolver = AssetResolver::{
     data_bytes,
     object_pool,
-    assets: Array::new(),
+    assets: Array(capacity=0),
     asset_cache: Map([], capacity=16),
     used_names: Map([], capacity=16),
     content_dedup: Map([], capacity=16),
@@ -899,7 +902,7 @@ pub fn parse_ms_doc(input : FixedArray[Byte]) -> MsDocParseResult raise {
 
   // Build paragraphs with formatting
   // JS: uses PAPX runs directly as paragraph boundaries (splitParagraphRanges fallback)
-  let paragraphs = Array::new()
+  let paragraphs = Array(capacity=0)
   let mut chpx_cursor = 0
   if papx_runs.length() > 0 {
     // Use PAPX runs as paragraph boundaries (faithful JS approach)
@@ -953,7 +956,7 @@ pub fn parse_ms_doc(input : FixedArray[Byte]) -> MsDocParseResult raise {
         }
       }
       // Determine terminator from last non-field-marker character
-      let mut last_ch : Int = 0x0D
+      let mut last_ch : Int32 = 0x0D
       let mut ti = String::length(para_text) - 1
       while ti >= 0 {
         let tc = para_text[ti].to_int()
@@ -1066,7 +1069,7 @@ pub fn parse_ms_doc(input : FixedArray[Byte]) -> MsDocParseResult raise {
   let blocks = build_blocks(paragraphs, styles)
 
   // Collect unused object pool entries as trailing attachments (mirrors JS lines 519-527)
-  let trailing_attachments : Array[Asset] = Array::new()
+  let trailing_attachments : Array[Asset] = Array(capacity=0)
   resolver.object_pool.each(fn(entry_name, asset) {
     if asset.asset_type == "attachment" {
       let found = resolver.used_names.get(entry_name)
@@ -1133,12 +1136,12 @@ pub fn parse_ms_doc(input : FixedArray[Byte]) -> MsDocParseResult raise {
     }
   }
 
-  let font_infos : Array[FontInfo] = Array::new()
+  let font_infos : Array[FontInfo] = Array(capacity=0)
   for f in fonts.fonts {
-    font_infos.push(FontInfo::{ name: f.name, alt_name: f.alt_name })
+    font_infos.push(FontInfo::{ name: f.name, alt_name: f.alt_name, })
   }
 
-  let style_infos : Array[StyleInfo] = Array::new()
+  let style_infos : Array[StyleInfo] = Array(capacity=0)
   for s in styles.styles {
     style_infos.push(StyleInfo::{
       istd: s.istd,

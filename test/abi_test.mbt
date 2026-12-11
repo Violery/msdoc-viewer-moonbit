@@ -2,13 +2,13 @@
 
 ///|
 /// Test function: returns the length of input bytes
-pub fn test_len(input : FixedArray[Byte]) -> Int {
+pub fn test_len(input : FixedArray[Byte]) -> Int32 {
   input.length()
 }
 
 ///|
 /// Test function: echoes first byte
-pub fn test_echo(input : FixedArray[Byte]) -> Int {
+pub fn test_echo(input : FixedArray[Byte]) -> Int32 {
   if input.length() > 0 {
     input[0].to_int()
   } else {

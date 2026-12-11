@@ -4,7 +4,7 @@
 
 ///|
 /// Get table nesting depth from paragraph
-pub fn get_para_table_depth(para : ParagraphInfo) -> Int {
+pub fn get_para_table_depth(para : ParagraphInfo) -> Int32 {
   if !para.in_table {
     return 0
   }
@@ -23,7 +23,7 @@ pub fn build_blocks(
   paragraphs : Array[ParagraphInfo],
   styles : StyleCollection,
 ) -> Array[Block] {
-  let blocks = Array::new()
+  let blocks = Array(capacity=0)
   let mut index = 0
   while index < paragraphs.length() {
     let para = paragraphs[index]
@@ -33,7 +33,7 @@ pub fn build_blocks(
       index += 1
       continue
     }
-    let table_paras = Array::new()
+    let table_paras = Array(capacity=0)
     while index < paragraphs.length() &&
           get_para_table_depth(paragraphs[index]) > 0 {
       table_paras.push(paragraphs[index])
@@ -49,12 +49,12 @@ pub fn build_blocks(
 /// Build a table block from table paragraphs
 pub fn build_table_block(
   paras : Array[ParagraphInfo],
-  depth : Int,
+  depth : Int32,
   styles : StyleCollection,
 ) -> TableBlock {
-  let rows = Array::new()
-  let mut current_cell_paras = Array::new()
-  let mut current_row_cells = Array::new()
+  let rows = Array(capacity=0)
+  let mut current_cell_paras = Array(capacity=0)
+  let mut current_row_cells = Array(capacity=0)
   let mut pending_table_state : TableState? = None
 
   for para in paras {
@@ -62,7 +62,7 @@ pub fn build_table_block(
     if pending_table_state is None &&
       para.itap >= 1 &&
       para.raw_papx.length() > 0 {
-      let raw_view = para.raw_papx.view()
+      let raw_view = para.raw_papx.exact_view()
       let decoded = decode_grpprl(raw_view)
       let direct_ts = table_props_from_decoded_impl(decoded, para.raw_papx)
       // Resolve table style inheritance
@@ -112,11 +112,11 @@ pub fn build_table_block(
         rowspan: 1,
         hidden: false,
       })
-      current_cell_paras = Array::new()
+      current_cell_paras = Array(capacity=0)
 
       if is_row_end {
         // Resolve table state with style inheritance (matches JS buildParagraphModel)
-        let raw_view2 = para.raw_papx.view()
+        let raw_view2 = para.raw_papx.exact_view()
         let decoded2 = decode_grpprl(raw_view2)
         let direct_ts2 = table_props_from_decoded_impl(decoded2, para.raw_papx)
         let row_ts = if direct_ts2.style_id > 0 {
@@ -197,7 +197,7 @@ pub fn build_table_block(
           }
         }
         let final_cells = if cell_defs.length() > 0 {
-          let new_cells = Array::new()
+          let new_cells = Array(capacity=0)
           let mut ci = 0
           while ci < current_row_cells.length() && ci < cell_defs.length() {
             let old_cell = current_row_cells[ci]
@@ -229,7 +229,7 @@ pub fn build_table_block(
           },
           row_height: effective_ts.row_height,
         })
-        current_row_cells = Array::new()
+        current_row_cells = Array(capacity=0)
       }
     }
   }
@@ -256,7 +256,7 @@ pub fn build_table_block(
   }
 
   if rows.length() == 0 {
-    let cells = Array::new()
+    let cells = Array(capacity=0)
     for para in paras {
       cells.push(DocTableCell::{
         paragraphs: Array::makei(1, fn(_i) { para }),
@@ -267,7 +267,7 @@ pub fn build_table_block(
         hidden: false,
       })
     }
-    rows.push(TableRow::{ cells, grid_width_twips: 0, row_height: 0 })
+    rows.push(TableRow::{ cells, grid_width_twips: 0, row_height: 0, })
   }
 
   // Apply table state to remaining rows without meta (trailing row without row_end marker)
@@ -306,7 +306,7 @@ pub fn build_table_block(
               }
             }
           }
-          let new_cells = Array::new()
+          let new_cells = Array(capacity=0)
           let mut ci = 0
           let def_count = cell_defs.length()
           while ci < row.cells.length() && ci < def_count {
@@ -342,7 +342,7 @@ pub fn build_table_block(
   // Finalize merge grid (colspan, rowspan, hidden)
   finalize_table_grid(rows)
 
-  TableBlock::{ rows, depth, table_state: pending_table_state }
+  TableBlock::{ rows, depth, table_state: pending_table_state, }
 }
 
 ///|

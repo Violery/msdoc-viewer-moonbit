@@ -13,13 +13,13 @@ struct CacheEntry {
 /// EMF conversion cache
 pub struct EmfConverterCache {
   entries : Map[String, CacheEntry]
-  expiry_ms : Int
+  expiry_ms : Int32
 }
 
 ///|
 /// Create a new cache with specified expiry time
-pub fn create_emf_cache(expiry_ms : Int) -> EmfConverterCache {
-  EmfConverterCache::{ entries: Map([], capacity=64), expiry_ms }
+pub fn create_emf_cache(expiry_ms : Int32) -> EmfConverterCache {
+  EmfConverterCache::{ entries: Map([], capacity=64), expiry_ms, }
 }
 
 ///| Compute a simple hash for content-based caching
@@ -59,7 +59,7 @@ pub fn cache_set(
   data : FixedArray[Byte],
   mime : String,
 ) -> Unit {
-  cache.entries.set(key, CacheEntry::{ data, mime })
+  cache.entries.set(key, CacheEntry::{ data, mime, })
 }
 
 ///|
@@ -71,6 +71,6 @@ pub fn cache_cleanup(_cache : EmfConverterCache) -> Unit {
 
 ///|
 /// Get cache statistics
-pub fn cache_stats(cache : EmfConverterCache) -> (Int, Int) {
+pub fn cache_stats(cache : EmfConverterCache) -> (Int32, Int32) {
   (cache.entries.length(), cache.expiry_ms)
 }

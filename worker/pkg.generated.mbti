@@ -1,16 +1,30 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "msdoc-viewer/worker"
+package "XiaoChenxu/msdoc-viewer/worker"
 
 // Values
 pub fn worker_extract_all_images(FixedArray[Byte], String) -> String
 
-pub fn worker_extract_image(FixedArray[Byte], Int) -> String
+pub fn worker_extract_image(FixedArray[Byte], Int32) -> String
 
 pub fn worker_parse(FixedArray[Byte]) -> String
 
 pub fn worker_parse_to_html(FixedArray[Byte]) -> String
 
 pub fn worker_render(FixedArray[Byte]) -> String
+
+pub fn worker_stream_chunk(Int32, Int32) -> String
+
+pub fn worker_stream_extract_image(Int32) -> String
+
+pub fn worker_stream_footer() -> String
+
+pub fn worker_stream_get_all_images() -> String
+
+pub fn worker_stream_get_offsets() -> String
+
+pub fn worker_stream_init(FixedArray[Byte]) -> String
+
+pub fn worker_stream_release() -> String
 
 // Errors
 
@@ -19,4 +33,3 @@ pub fn worker_render(FixedArray[Byte]) -> String
 // Type aliases
 
 // Traits
-

@@ -4,11 +4,12 @@
 
 ///|
 /// Target format for conversion
+#derive(Debug, Eq)
 pub enum EmfTargetFormat {
   Svg
   Png
   Jpeg
-} derive(Debug, Eq)
+}
 
 ///|
 /// EMF converter configuration
@@ -20,15 +21,15 @@ pub struct EmfConverterConfig {
   /// Target format for conversion
   target_format : EmfTargetFormat
   /// Request timeout in milliseconds
-  timeout_ms : Int
+  timeout_ms : Int32
   /// Whether to fallback to placeholder on failure
   fallback_to_placeholder : Bool
   /// Whether to cache conversion results
   enable_cache : Bool
   /// Cache expiry time in milliseconds
-  cache_expiry_ms : Int
+  cache_expiry_ms : Int32
   /// Maximum file size for conversion (bytes)
-  max_file_size : Int
+  max_file_size : Int32
 }
 
 ///|
@@ -66,7 +67,7 @@ pub fn create_emf_converter_config(server_url : String) -> EmfConverterConfig {
 pub fn validate_emf_converter_config(
   config : EmfConverterConfig,
 ) -> Array[String] {
-  let errors = Array::new()
+  let errors = Array(capacity=0)
 
   if config.enabled && config.server_url.length() == 0 {
     errors.push("Server URL is required when enabled")

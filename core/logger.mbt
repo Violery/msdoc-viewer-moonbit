@@ -1,12 +1,13 @@
 ///|
 /// Log level enum
+#derive(Compare, Eq)
 pub enum LogLevel {
   Warn
-} derive(Compare, Eq)
+}
 
 ///|
 /// Convert log level to int for comparison
-fn log_level_to_int(level : LogLevel) -> Int {
+fn log_level_to_int(level : LogLevel) -> Int32 {
   match level {
     Warn => 3
   }
@@ -22,7 +23,7 @@ pub struct Logger {
 ///|
 /// Create logger with tag
 pub fn Logger::make(tag : String) -> Logger {
-  { level: Warn, tag }
+  { level: Warn, tag, }
 }
 
 ///|

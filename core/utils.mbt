@@ -2,7 +2,7 @@
 
 ///|
 /// 限制值在范围内
-pub fn clamp(value : Int, min : Int, max : Int) -> Int {
+pub fn clamp(value : Int32, min : Int32, max : Int32) -> Int32 {
   if value < min {
     min
   } else if value > max {
@@ -14,7 +14,7 @@ pub fn clamp(value : Int, min : Int, max : Int) -> Int {
 
 ///|
 /// 对齐到偶数
-pub fn align_even(value : Int) -> Int {
+pub fn align_even(value : Int32) -> Int32 {
   if value % 2 == 0 {
     value
   } else {
@@ -26,7 +26,7 @@ pub fn align_even(value : Int) -> Int {
 /// 字节转 Base64
 pub fn bytes_to_base64(bytes : FixedArray[Byte]) -> String {
   let alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
-  let sb = StringBuilder::new()
+  let sb = StringBuilder::StringBuilder()
   let len = bytes.length()
   let mut i = 0
   while i < len {
@@ -58,7 +58,7 @@ pub fn data_url_from_bytes(bytes : FixedArray[Byte], mime : String) -> String {
 ///|
 /// 文本转 slug
 pub fn slugify(text : String) -> String {
-  let result = StringBuilder::new()
+  let result = StringBuilder::StringBuilder()
   let mut i = 0
   while i < String::length(text) {
     let ch = text[i]
@@ -105,7 +105,7 @@ pub fn push_warning(target : Array[String], message : String) -> String {
 
 ///|
 /// Twips 转像素 (truncates)
-pub fn twips_to_px(twips : Int, px_per_inch : Int) -> Int? {
+pub fn twips_to_px(twips : Int32, px_per_inch : Int32) -> Int32? {
   Some(twips * px_per_inch / 1440)
 }
 
@@ -113,7 +113,7 @@ pub fn twips_to_px(twips : Int, px_per_inch : Int) -> Int? {
 
 ///|
 /// Matches JS: (twips / 1440) * 96
-pub fn twips_to_px_rounded(twips : Int) -> Int {
+pub fn twips_to_px_rounded(twips : Int32) -> Int32 {
   // Use integer math to avoid overflow, support negative values
   let abs_twips = if twips < 0 { 0 - twips } else { twips }
   let abs_px = (abs_twips * 96 + 720) / 1440
@@ -126,7 +126,7 @@ pub fn twips_to_px_rounded(twips : Int) -> Int {
 
 ///|
 /// Points 转像素
-pub fn points_to_px(points : Int, px_per_inch : Int) -> Int? {
+pub fn points_to_px(points : Int32, px_per_inch : Int32) -> Int32? {
   if points < 0 {
     None
   } else {

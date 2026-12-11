@@ -1,7 +1,4 @@
-import {
-  "moonbitlang/core/bytes",
-  "moonbitlang/core/strconv",
-}
+pkgtype(kind: "foreign_library")
 
 options(
   targets: {

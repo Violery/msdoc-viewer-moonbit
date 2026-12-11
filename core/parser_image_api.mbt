@@ -41,7 +41,7 @@ pub fn parse_ms_doc_deferred_with_config(
 /// Uses cache to avoid re-extracting the same image
 pub fn extract_deferred_image(
   deferred : DeferredParseResult,
-  asset_index : Int,
+  asset_index : Int32,
 ) -> Asset? {
   if asset_index < 0 || asset_index >= deferred.result.assets.length() {
     return None
@@ -72,7 +72,7 @@ pub fn extract_deferred_image(
 pub fn extract_all_deferred_images(
   deferred : DeferredParseResult,
 ) -> Array[Asset] {
-  let result : Array[Asset] = Array::new()
+  let result : Array[Asset] = Array(capacity=0)
   let mut i = 0
   while i < deferred.result.assets.length() {
     match extract_deferred_image(deferred, i) {
@@ -105,7 +105,7 @@ pub fn is_placeholder_asset(asset : Asset) -> Bool {
 
 ///|
 /// Count placeholder assets in a parse result
-pub fn count_placeholder_assets(assets : Array[Asset]) -> Int {
+pub fn count_placeholder_assets(assets : Array[Asset]) -> Int32 {
   let mut count = 0
   for asset in assets {
     if is_placeholder_asset(asset) {
@@ -122,7 +122,7 @@ pub fn count_placeholder_assets(assets : Array[Asset]) -> Int {
 ///|
 /// Uses content-signature dedup to avoid redundant processing
 pub fn preload_all_images(result : MsDocParseResult) -> Array[Asset] {
-  let processed : Array[Asset] = Array::new()
+  let processed : Array[Asset] = Array(capacity=0)
   for i in 0..<result.assets.length() {
     let asset = result.assets[i]
     if asset.data_url.length() > 0 && !is_placeholder_asset(asset) {
@@ -162,7 +162,7 @@ pub fn preload_all_images(result : MsDocParseResult) -> Array[Asset] {
 /// Uses content-signature dedup to avoid redundant processing of identical images
 pub fn extract_image_with_fallback(
   result : MsDocParseResult,
-  asset_index : Int,
+  asset_index : Int32,
 ) -> Asset {
   if asset_index < 0 || asset_index >= result.assets.length() {
     return Asset::{

@@ -3,30 +3,30 @@
 ///|
 /// CHPX run (character formatting)
 pub struct ChpxRun {
-  cp_start : Int
-  cp_end : Int
-  fc_start : Int
-  fc_end : Int
+  cp_start : Int32
+  cp_end : Int32
+  fc_start : Int32
+  fc_end : Int32
   properties : Array[DecodedProperty]
 }
 
 ///|
 /// PAPX run (paragraph formatting)
 pub struct PapxRun {
-  cp_start : Int
-  cp_end : Int
-  fc_start : Int
-  fc_end : Int
-  style_id : Int
+  cp_start : Int32
+  cp_end : Int32
+  fc_start : Int32
+  fc_end : Int32
+  style_id : Int32
   properties : Array[Byte]
-  raw_offset : Int
+  raw_offset : Int32
 }
 
 ///|
 /// Read CHPX properties from word bytes and decode
 pub fn read_chpx_properties(
   word_bytes : FixedArray[Byte],
-  offset : Int,
+  offset : Int32,
 ) -> Array[Byte] {
   if offset < 0 || offset >= word_bytes.length() {
     return []
@@ -41,7 +41,7 @@ pub fn read_chpx_properties(
   } else {
     word_bytes.length()
   }
-  let result = Array::new()
+  let result = Array(capacity=0)
   let mut i = start
   while i < end {
     result.push(word_bytes[i])
@@ -54,7 +54,7 @@ pub fn read_chpx_properties(
 /// Read and decode CHPX properties directly
 pub fn read_chpx_decoded(
   word_bytes : FixedArray[Byte],
-  offset : Int,
+  offset : Int32,
 ) -> Array[DecodedProperty] {
   if offset < 0 || offset >= word_bytes.length() {
     return []
@@ -69,7 +69,7 @@ pub fn read_chpx_decoded(
   } else {
     word_bytes.length()
   }
-  let view = word_bytes.view(start~, end~)
+  let view = word_bytes.exact_view(start~, end~)
   decode_grpprl(view)
 }
 
@@ -77,8 +77,8 @@ pub fn read_chpx_decoded(
 /// Read PAPX properties from word bytes
 pub fn read_papx_properties(
   word_bytes : FixedArray[Byte],
-  offset : Int,
-) -> (Int, Array[Byte]) {
+  offset : Int32,
+) -> (Int32, Array[Byte]) {
   if offset < 0 || offset >= word_bytes.length() {
     return (0, [])
   }
@@ -101,7 +101,7 @@ pub fn read_papx_properties(
   } else {
     word_bytes.length()
   }
-  let properties = Array::new()
+  let properties = Array(capacity=0)
   let mut i = props_start
   while i < props_end {
     properties.push(word_bytes[i])
@@ -124,39 +124,39 @@ pub fn read_chpx_runs(
   }
 
   // Read PlcBte (zero-copy view)
-  let bytes_view = table_bytes.view(start=fc, end=fc + lcb)
+  let bytes_view = table_bytes.exact_view(start=fc, end=fc + lcb)
   let reader = BinaryReader::from_view(bytes_view)
   let count = (lcb - 4) / 8
   if count <= 0 {
     return []
   }
 
-  let a_fc = Array::new()
+  let a_fc = Array(capacity=0)
   for i in 0..<(count + 1) {
     a_fc.push(reader.u32(i * 4))
   }
 
-  let pages = Array::new()
+  let pages = Array(capacity=0)
   let pn_offset = (count + 1) * 4
   for i in 0..<count {
     pages.push(reader.u32(pn_offset + i * 4) & 0x3FFFFF)
   }
 
   // Read FKP pages
-  let runs = Array::new()
+  let runs = Array(capacity=0)
   for pn in pages {
     let offset = pn * 512
     if offset + 512 > word_bytes.length() {
       continue
     }
-    let page_view = word_bytes.view(start=offset, end=offset + 512)
+    let page_view = word_bytes.exact_view(start=offset, end=offset + 512)
     let page_reader = BinaryReader::from_view(page_view)
     let crun = page_reader.u8(511)
     if crun == 0 || crun > 100 {
       continue
     }
 
-    let rgfc = Array::new()
+    let rgfc = Array(capacity=0)
     for i in 0..<(crun + 1) {
       rgfc.push(page_reader.u32(i * 4))
     }
@@ -177,7 +177,7 @@ pub fn read_chpx_runs(
       let cp_start = fc_start
       let cp_end = fc_end
 
-      runs.push(ChpxRun::{ cp_start, cp_end, fc_start, fc_end, properties })
+      runs.push(ChpxRun::{ cp_start, cp_end, fc_start, fc_end, properties, })
     }
   }
 
@@ -211,39 +211,39 @@ pub fn read_papx_runs(
   }
 
   // Read PlcBte (zero-copy view)
-  let bytes_view = table_bytes.view(start=fc, end=fc + lcb)
+  let bytes_view = table_bytes.exact_view(start=fc, end=fc + lcb)
   let reader = BinaryReader::from_view(bytes_view)
   let count = (lcb - 4) / 8
   if count <= 0 {
     return []
   }
 
-  let a_fc = Array::new()
+  let a_fc = Array(capacity=0)
   for i in 0..<(count + 1) {
     a_fc.push(reader.u32(i * 4))
   }
 
-  let pages = Array::new()
+  let pages = Array(capacity=0)
   let pn_offset = (count + 1) * 4
   for i in 0..<count {
     pages.push(reader.u32(pn_offset + i * 4) & 0x3FFFFF)
   }
 
   // Read FKP pages
-  let runs = Array::new()
+  let runs = Array(capacity=0)
   for pn in pages {
     let offset = pn * 512
     if offset + 512 > word_bytes.length() {
       continue
     }
-    let page_view = word_bytes.view(start=offset, end=offset + 512)
+    let page_view = word_bytes.exact_view(start=offset, end=offset + 512)
     let page_reader = BinaryReader::from_view(page_view)
     let cpara = page_reader.u8(511)
     if cpara > 0x1D {
       continue
     }
 
-    let rgfc = Array::new()
+    let rgfc = Array(capacity=0)
     for i in 0..<(cpara + 1) {
       rgfc.push(page_reader.u32(i * 4))
     }

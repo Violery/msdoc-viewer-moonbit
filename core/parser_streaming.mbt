@@ -1,20 +1,26 @@
 ///| Streaming parse API for incremental rendering
+
 ///| Splits parsing from rendering to enable chunk-based HTML output
 
-///| Precompute textbox block indices: block_index -> textbox_index (-1 if not anchor)
-fn precompute_textbox_indices(blocks : Array[Block], textboxes : Array[TextBox]) -> Array[Int] {
-  let indices = Array::new()
+///|
+/// Precompute textbox block indices: block_index -> textbox_index (-1 if not anchor)
+fn precompute_textbox_indices(
+  blocks : Array[Block],
+  textboxes : Array[TextBox],
+) -> Array[Int32] {
+  let indices = Array(capacity=0)
   let mut tidx = 0
   for i in 0..<blocks.length() {
     match blocks[i] {
-      Block::Paragraph(para) => {
-        if para.text.contains("MERGEFORMAT") && textboxes.length() > 0 && tidx < textboxes.length() {
+      Block::Paragraph(para) =>
+        if para.text.contains("MERGEFORMAT") &&
+          textboxes.length() > 0 &&
+          tidx < textboxes.length() {
           indices.push(tidx)
           tidx += 1
         } else {
           indices.push(-1)
         }
-      }
       _ => indices.push(-1)
     }
   }
@@ -22,12 +28,19 @@ fn precompute_textbox_indices(blocks : Array[Block], textboxes : Array[TextBox])
 }
 
 ///| Parse MS-DOC and return a ParseContext for chunk-based rendering
+
 ///| Phase 1: does ALL parsing work (CFB, FIB, styles, paragraphs, blocks)
+
 ///| Images are NOT processed during init -- they're processed lazily during render_chunk()
-///| Phase 2: render_chunk() / render_footer_html() consume the context
+
+///|
+/// Phase 2: render_chunk() / render_footer_html() consume the context
 pub fn parse_init(input : FixedArray[Byte]) -> ParseContext raise {
   let result = parse_ms_doc(input)
-  let textbox_indices = precompute_textbox_indices(result.blocks, result.textboxes)
+  let textbox_indices = precompute_textbox_indices(
+    result.blocks,
+    result.textboxes,
+  )
   ParseContext::{
     blocks: result.blocks,
     text: result.text,
@@ -50,9 +63,13 @@ pub fn parse_init(input : FixedArray[Byte]) -> ParseContext raise {
 }
 
 ///| Get processed image data URL from cache, or process on-demand
-///| This is the lazy image processing -- images are processed when first accessed
-pub fn get_or_process_image(ctx : ParseContext, asset_index : Int) -> String {
-  if asset_index < 0 || asset_index >= ctx.assets.length() { return "" }
+
+///|
+/// This is the lazy image processing -- images are processed when first accessed
+pub fn get_or_process_image(ctx : ParseContext, asset_index : Int32) -> String {
+  if asset_index < 0 || asset_index >= ctx.assets.length() {
+    return ""
+  }
   // Check cache first
   match ctx.image_cache.get(asset_index) {
     Some(cached) => return cached
@@ -60,7 +77,8 @@ pub fn get_or_process_image(ctx : ParseContext, asset_index : Int) -> String {
   }
   let asset = ctx.assets[asset_index]
   // If already has real data URL (not placeholder), return as-is
-  if asset.data_url.length() > 0 && !asset.data_url.has_prefix("data:image/svg+xml") {
+  if asset.data_url.length() > 0 &&
+    !asset.data_url.has_prefix("data:image/svg+xml") {
     ctx.image_cache.set(asset_index, asset.data_url)
     return asset.data_url
   }
@@ -75,36 +93,51 @@ pub fn get_or_process_image(ctx : ParseContext, asset_index : Int) -> String {
 }
 
 ///| Render a chunk of blocks to HTML fragment
+
 ///| start: block index to start from (0-based)
+
 ///| count: number of blocks to render
-///| Returns: ChunkResult with HTML and asset indices for concurrent image processing
-pub fn render_chunk(ctx : ParseContext, start : Int, count : Int) -> ChunkResult {
-  let sb = StringBuilder::new()
-  let asset_indices = Array::new()
+
+///|
+/// Returns: ChunkResult with HTML and asset indices for concurrent image processing
+pub fn render_chunk(
+  ctx : ParseContext,
+  start : Int32,
+  count : Int32,
+) -> ChunkResult {
+  let sb = StringBuilder::StringBuilder()
+  let asset_indices = Array(capacity=0)
   let block_count = ctx.blocks.length()
-  let end_idx = if start + count > block_count { block_count } else { start + count }
+  let end_idx = if start + count > block_count {
+    block_count
+  } else {
+    start + count
+  }
   // Use precomputed textbox indices instead of scanning all previous blocks
   for i in start..<end_idx {
     match ctx.blocks[i] {
-      Block::Attachments(items) => {
-        sb <+ "\{render_attachments_html(items)}"
-      }
-      Block::Table(table) => {
-        sb <+ "\{render_table_html(table)}"
-      }
+      Block::Attachments(items) => sb <+ "\{render_attachments_html(items)}"
+      Block::Table(table) => sb <+ "\{render_table_html(table)}"
       Block::Paragraph(para) => {
         // Use precomputed textbox index
-        let textbox_idx = if i < ctx.textbox_block_indices.length() { ctx.textbox_block_indices[i] } else { -1 }
+        let textbox_idx = if i < ctx.textbox_block_indices.length() {
+          ctx.textbox_block_indices[i]
+        } else {
+          -1
+        }
         if textbox_idx >= 0 && textbox_idx < ctx.textboxes.length() {
           let tb = ctx.textboxes[textbox_idx]
           if tb.text.length() > 0 {
-            sb <+ "<div class=\"msdoc-textbox\">\{escape_html_text(tb.text)}</div>"
+            sb <+
+              "<div class=\"msdoc-textbox\">\{escape_html_text(tb.text)}</div>"
           }
         } else {
           // Collect asset indices from image runs in this paragraph
           for run in para.runs {
             if run.is_image && run.asset_index >= 0 {
-              let is_placeholder = run.image_data_url.has_prefix("data:image/svg+xml")
+              let is_placeholder = run.image_data_url.has_prefix(
+                "data:image/svg+xml",
+              )
               if is_placeholder {
                 asset_indices.push(run.asset_index)
               }
@@ -115,12 +148,13 @@ pub fn render_chunk(ctx : ParseContext, start : Int, count : Int) -> ChunkResult
       }
     }
   }
-  ChunkResult::{ html: sb.to_string(), asset_indices }
+  ChunkResult::{ html: sb.to_string(), asset_indices, }
 }
 
-///| Render footer content: headers, footers, footnotes, endnotes, comments
+///|
+/// Render footer content: headers, footers, footnotes, endnotes, comments
 pub fn render_footer_html(ctx : ParseContext) -> String {
-  let sb = StringBuilder::new()
+  let sb = StringBuilder::StringBuilder()
 
   if ctx.headers.length() > 0 || ctx.footers.length() > 0 {
     sb <+ "<div class=\"msdoc-header-footer\">"
@@ -150,7 +184,8 @@ pub fn render_footer_html(ctx : ParseContext) -> String {
     sb <+ "<div class=\"msdoc-footnotes-title\">Notes</div>"
     for ftn in ctx.footnotes {
       if ftn.text.length() > 0 {
-        sb <+ "<div class=\"msdoc-footnote\">\{ftn.note_index}. \{escape_html_text(ftn.text)}</div>"
+        sb <+
+          "<div class=\"msdoc-footnote\">\{ftn.note_index}. \{escape_html_text(ftn.text)}</div>"
       }
     }
     sb <+ "</div>"
@@ -161,7 +196,8 @@ pub fn render_footer_html(ctx : ParseContext) -> String {
     sb <+ "<div class=\"msdoc-endnotes-title\">Endnotes</div>"
     for edn in ctx.endnotes {
       if edn.text.length() > 0 {
-        sb <+ "<div class=\"msdoc-endnote\">\{edn.note_index}. \{escape_html_text(edn.text)}</div>"
+        sb <+
+          "<div class=\"msdoc-endnote\">\{edn.note_index}. \{escape_html_text(edn.text)}</div>"
       }
     }
     sb <+ "</div>"
@@ -172,13 +208,19 @@ pub fn render_footer_html(ctx : ParseContext) -> String {
     sb <+ "<div class=\"msdoc-comments-title\">Comments</div>"
     for c in ctx.comments {
       if c.text.length() > 0 {
-        let author_display = if c.author.length() > 0 { escape_html_text(c.author) + ": " } else { "" }
-        sb <+ "<div class=\"msdoc-comment\" data-comment-id=\"\{c.comment_index}\">"
+        let author_display = if c.author.length() > 0 {
+          escape_html_text(c.author) + ": "
+        } else {
+          ""
+        }
+        sb <+
+          "<div class=\"msdoc-comment\" data-comment-id=\"\{c.comment_index}\">"
         sb <+ "<div class=\"msdoc-comment-header\">"
         sb <+ "<span class=\"msdoc-comment-author\">\{author_display}</span>"
         sb <+ "<span class=\"msdoc-comment-num\">#\{c.comment_index}</span>"
         sb <+ "</div>"
-        sb <+ "<div class=\"msdoc-comment-text\">\{escape_html_text(c.text)}</div>"
+        sb <+
+          "<div class=\"msdoc-comment-text\">\{escape_html_text(c.text)}</div>"
         sb <+ "</div>"
       }
     }
@@ -188,19 +230,26 @@ pub fn render_footer_html(ctx : ParseContext) -> String {
   sb.to_string()
 }
 
-///| Generate CSS for the document
+///|
+/// Generate CSS for the document
 pub fn render_css(ctx : ParseContext, custom_css : String) -> String {
-  let base_css = if custom_css.length() > 0 { custom_css } else { get_default_css() }
+  let base_css = if custom_css.length() > 0 {
+    custom_css
+  } else {
+    get_default_css()
+  }
   if ctx.sections.length() > 0 {
     let sec = ctx.sections[0]
     let orient = if sec.orientation == 1 { " landscape" } else { "" }
-    base_css + "\n@page{size:\{sec.page_width}twip \{sec.page_height}twip\{orient};margin:\{sec.margin_top}twip \{sec.margin_right}twip \{sec.margin_bottom}twip \{sec.margin_left}twip}"
+    base_css +
+    "\n@page{size:\{sec.page_width}twip \{sec.page_height}twip\{orient};margin:\{sec.margin_top}twip \{sec.margin_right}twip \{sec.margin_bottom}twip \{sec.margin_left}twip}"
   } else {
     base_css
   }
 }
 
-///| Get total block count
-pub fn get_block_count(ctx : ParseContext) -> Int {
+///|
+/// Get total block count
+pub fn get_block_count(ctx : ParseContext) -> Int32 {
   ctx.blocks.length()
 }

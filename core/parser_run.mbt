@@ -55,9 +55,9 @@ fn resolve_font_name(state : CharState, fonts : FontsCollection) -> String {
 fn resolve_papx_run(
   run : PapxRun,
   styles : StyleCollection,
-  style_cache : Map[Int, ResolvedStyle],
+  style_cache : Map[Int32, ResolvedStyle],
 ) -> PapxResult {
-  let view = run.properties.view()
+  let view = run.properties.exact_view()
   let direct_decoded = decode_grpprl(view)
   let style_id = if run.style_id > 0 {
     run.style_id
@@ -71,7 +71,7 @@ fn resolve_papx_run(
     sid
   }
   let resolved = resolve_style_from_cache(style_cache, style_id)
-  let all_para = Array::new()
+  let all_para = Array(capacity=0)
   for p in resolved.para_props {
     all_para.push(p)
   }
@@ -95,10 +95,10 @@ fn resolve_papx_run(
 /// Find matching PAPX state with raw properties
 fn find_papx_state_and_props(
   runs : Array[PapxRun],
-  cp_start : Int,
-  cp_end : Int,
+  cp_start : Int32,
+  cp_end : Int32,
   styles : StyleCollection,
-  style_cache : Map[Int, ResolvedStyle],
+  style_cache : Map[Int32, ResolvedStyle],
 ) -> PapxResult {
   let mut best : PapxResult? = None
   let mut best_dist = 999999999
@@ -220,7 +220,7 @@ fn shallow_equal_char_state(a : CharState, b : CharState) -> Bool {
 ///|
 /// Character segment with formatting state (mirrors JS segment object)
 priv struct CharSegment {
-  cp_start : Int
+  cp_start : Int32
   text : String
   state : CharState
 }
@@ -230,19 +230,19 @@ priv struct CharSegment {
 fn build_char_segments(
   chpx_runs : Array[ChpxRun],
   para_text : String,
-  para_cp_start : Int,
-  para_cp_end : Int,
+  para_cp_start : Int32,
+  para_cp_end : Int32,
   base_char_props : Array[DecodedProperty],
   fonts : FontsCollection,
   _styles : StyleCollection,
-  cursor : Int,
-  style_cache : Map[Int, ResolvedStyle],
-) -> (Array[CharSegment], Int) {
-  let segments : Array[CharSegment] = Array::new()
+  cursor : Int32,
+  style_cache : Map[Int32, ResolvedStyle],
+) -> (Array[CharSegment], Int32) {
+  let segments : Array[CharSegment] = Array(capacity=0)
   let text_len = String::length(para_text)
   // Cursor-based overlap collection — O(N+M) total across all paragraphs
   // Skip runs that ended before this paragraph starts
-  let overlapping : Array[ChpxRun] = Array::new()
+  let overlapping : Array[ChpxRun] = Array(capacity=0)
   let mut c = cursor
   while c < chpx_runs.length() && chpx_runs[c].cp_end <= para_cp_start {
     c += 1
@@ -257,7 +257,7 @@ fn build_char_segments(
   }
 
   // Build boundary points
-  let boundaries : Array[Int] = Array::new()
+  let boundaries : Array[Int32] = Array(capacity=0)
   boundaries.push(para_cp_start)
   boundaries.push(para_cp_end)
   for r in overlapping {
@@ -322,7 +322,7 @@ fn build_char_segments(
               } else {
                 []
               }
-              let all_char : Array[DecodedProperty] = Array::new()
+              let all_char : Array[DecodedProperty] = Array(capacity=0)
               for p in base_char_props {
                 all_char.push(p)
               }
@@ -453,14 +453,14 @@ struct AssetResolver {
   assets : Array[Asset]
   asset_cache : Map[String, Asset?]
   used_names : Map[String, Unit]
-  content_dedup : Map[String, Int]
+  content_dedup : Map[String, Int32]
 }
 
 ///|
 /// Compute content signature from asset bytes (first 32 bytes as hex)
 fn compute_asset_signature(bytes : FixedArray[Byte]) -> String {
   let len = if bytes.length() < 32 { bytes.length() } else { 32 }
-  let sb = StringBuilder::new()
+  let sb = StringBuilder::StringBuilder()
   let hex_chars = "0123456789abcdef"
   let mut i = 0
   while i < len {
@@ -484,7 +484,7 @@ fn compute_asset_signature(bytes : FixedArray[Byte]) -> String {
 /// Look up object pool entry by picture offset (mirrors JS getObjectPoolInfo)
 fn get_object_pool_info(
   object_pool : Map[String, Asset],
-  picture_offset : Int,
+  picture_offset : Int32,
 ) -> Asset? {
   let decimal_key = "_\{picture_offset.to_string()}"
   match object_pool.get(decimal_key) {
@@ -510,12 +510,12 @@ fn get_object_pool_info(
 
 ///|
 /// Convert int to hex string (lowercase)
-fn int_to_hex_lower(value : Int) -> String {
+fn int_to_hex_lower(value : Int32) -> String {
   if value == 0 {
     return "0"
   }
   let hex_chars = "0123456789abcdef"
-  let sb = StringBuilder::new()
+  let sb = StringBuilder::StringBuilder()
   let mut v = value
   while v > 0 {
     let digit = v & 0xF
@@ -532,7 +532,7 @@ fn int_to_hex_lower(value : Int) -> String {
   // Reverse the string
   let result = sb.to_string()
   let len = String::length(result)
-  let reversed = StringBuilder::new()
+  let reversed = StringBuilder::StringBuilder()
   let mut i = len - 1
   while i >= 0 {
     reversed <+ "\{result[i]}"
@@ -543,12 +543,12 @@ fn int_to_hex_lower(value : Int) -> String {
 
 ///|
 /// Convert int to hex string (uppercase)
-fn int_to_hex_upper(value : Int) -> String {
+fn int_to_hex_upper(value : Int32) -> String {
   if value == 0 {
     return "0"
   }
   let hex_chars = "0123456789ABCDEF"
-  let sb = StringBuilder::new()
+  let sb = StringBuilder::StringBuilder()
   let mut v = value
   while v > 0 {
     let digit = v & 0xF
@@ -564,7 +564,7 @@ fn int_to_hex_upper(value : Int) -> String {
   }
   let result = sb.to_string()
   let len = String::length(result)
-  let reversed = StringBuilder::new()
+  let reversed = StringBuilder::StringBuilder()
   let mut i = len - 1
   while i >= 0 {
     reversed <+ "\{result[i]}"
@@ -774,7 +774,7 @@ fn state_to_run(text : String, state : CharState, href : String) -> RenderRun {
     is_attachment: false,
     attachment_name: "",
     form_field: None,
-  asset_index: -1,
+    asset_index: -1,
   }
 }
 
@@ -803,8 +803,8 @@ fn process_inline_fields(
   segments : Array[CharSegment],
   resolver : AssetResolver,
 ) -> Array[RenderRun] {
-  let output : Array[RenderRun] = Array::new()
-  let field_stack : Array[InlineFieldCtx] = Array::new()
+  let output : Array[RenderRun] = Array(capacity=0)
+  let field_stack : Array[InlineFieldCtx] = Array(capacity=0)
 
   for segment in segments {
     if segment.text.length() == 0 || segment.state.hidden {
@@ -882,7 +882,7 @@ fn process_inline_fields(
                 is_attachment: false,
                 attachment_name: "",
                 form_field: None,
-              asset_index: -1,
+                asset_index: -1,
               }
               ci += 1
               continue
@@ -922,7 +922,7 @@ fn process_inline_fields(
             is_attachment: false,
             attachment_name: "",
             form_field: None,
-          asset_index: -1,
+            asset_index: -1,
           }
           field_stack[top_idx].runs.push(new_run)
         } else {
@@ -969,7 +969,7 @@ fn process_inline_fields(
                 is_attachment: false,
                 attachment_name: "",
                 form_field: None,
-              asset_index: -1,
+                asset_index: -1,
               }
               ci += 1
               continue
@@ -1009,7 +1009,7 @@ fn process_inline_fields(
             is_attachment: false,
             attachment_name: "",
             form_field: None,
-          asset_index: -1,
+            asset_index: -1,
           })
         }
         ci += 1
@@ -1030,10 +1030,10 @@ fn process_inline_fields(
       // fieldStart (0x13): push new field context
       if ch == 0x13 {
         field_stack.push(InlineFieldCtx::{
-          instruction: StringBuilder::new(),
+          instruction: StringBuilder::StringBuilder(),
           parsed_href: "",
           reading_instruction: true,
-          runs: Array::new(),
+          runs: Array(capacity=0),
         })
         ci += 1
         continue
@@ -1137,7 +1137,7 @@ fn process_inline_fields(
                 is_attachment: old_run.is_attachment,
                 attachment_name: old_run.attachment_name,
                 form_field: None,
-              asset_index: -1,
+                asset_index: -1,
               }
             }
             ri += 1
@@ -1208,7 +1208,7 @@ fn process_inline_fields(
               is_attachment: old_run.is_attachment,
               attachment_name: old_run.attachment_name,
               form_field: Some(ff),
-            asset_index: -1,
+              asset_index: -1,
             }
             ri2 += 1
           }
@@ -1288,7 +1288,7 @@ fn process_inline_fields(
           is_attachment: false,
           attachment_name: "",
           form_field: None,
-        asset_index: -1,
+          asset_index: -1,
         }
         if field_stack.length() > 0 {
           let top_idx3 = field_stack.length() - 1
@@ -1338,7 +1338,7 @@ fn process_inline_fields(
           is_attachment: false,
           attachment_name: "",
           form_field: None,
-        asset_index: -1,
+          asset_index: -1,
         }
         if field_stack.length() > 0 {
           field_stack[field_stack.length() - 1].runs.push(pb_run)
@@ -1359,7 +1359,10 @@ fn process_inline_fields(
             {
               let mut ai = resolver.assets.length() - 1
               while ai >= 0 {
-                if resolver.assets[ai].id == a.id { asset_idx = ai; break }
+                if resolver.assets[ai].id == a.id {
+                  asset_idx = ai
+                  break
+                }
                 ai -= 1
               }
             }
@@ -1490,7 +1493,7 @@ fn process_inline_fields(
               is_attachment: false,
               attachment_name: "",
               form_field: None,
-            asset_index: -1,
+              asset_index: -1,
             }
             ci += 1
             continue
@@ -1566,7 +1569,7 @@ fn process_inline_fields(
               is_attachment: false,
               attachment_name: "",
               form_field: None,
-            asset_index: -1,
+              asset_index: -1,
             }
             ci += 1
             continue
@@ -1606,7 +1609,7 @@ fn merge_adjacent_runs(runs : Array[RenderRun]) -> Array[RenderRun] {
   if runs.length() == 0 {
     return runs
   }
-  let merged : Array[RenderRun] = Array::new()
+  let merged : Array[RenderRun] = Array(capacity=0)
   merged.push(runs[0])
   let mut ri = 1
   while ri < runs.length() {
@@ -1678,7 +1681,7 @@ fn merge_adjacent_runs(runs : Array[RenderRun]) -> Array[RenderRun] {
         is_attachment: false,
         attachment_name: "",
         form_field: None,
-      asset_index: -1,
+        asset_index: -1,
       }
     } else {
       merged.push(curr)

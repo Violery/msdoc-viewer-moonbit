@@ -38,7 +38,7 @@ pub fn bench_get_data_stream(container : CFBContainer) -> FixedArray[Byte] {
 
 ///|
 /// Phase 4: Count object pool entries (for diagnostics)
-pub fn bench_count_pool_entries(container : CFBContainer) -> Int {
+pub fn bench_count_pool_entries(container : CFBContainer) -> Int32 {
   let pool_entry = match cfb_find_entry(container, "ObjectPool") {
     Some(e) => e
     None => return 0
@@ -63,7 +63,7 @@ pub fn bench_get_table_stream(container : CFBContainer) -> FixedArray[Byte] {
 
 ///|
 /// Phase 6: Count CFB entries (diagnostics)
-pub fn bench_count_cfb_entries(container : CFBContainer) -> Int {
+pub fn bench_count_cfb_entries(container : CFBContainer) -> Int32 {
   container.entries.length()
 }
 
@@ -83,11 +83,11 @@ pub struct ParseIntermediate {
   table_bytes : FixedArray[Byte]
   container : CFBContainer
   clean_full_text : String
-  main_story_end : Int
-  fib_rgfc_lcb_start : Int
+  main_story_end : Int32
+  fib_rgfc_lcb_start : Int32
   fib_reader : BinaryReader
-  pcd_count : Int
-  cps : Array[Int]
+  pcd_count : Int32
+  cps : Array[Int32]
   plc_reader : BinaryReader
   chpx_runs : Array[ChpxRun]
   papx_runs : Array[PapxRun]
@@ -96,7 +96,7 @@ pub struct ParseIntermediate {
   data_bytes : FixedArray[Byte]
   object_pool : Map[String, Asset]
   resolver : AssetResolver
-  style_cache : Map[Int, ResolvedStyle]
+  style_cache : Map[Int32, ResolvedStyle]
 }
 
 ///|
@@ -133,7 +133,7 @@ pub fn bench_parse_intermediate(
   if lcb_clx <= 0 {
     raise CfbError("No CLX data")
   }
-  let clx_view = table_bytes.view(start=fc_clx, end=fc_clx + lcb_clx)
+  let clx_view = table_bytes.exact_view(start=fc_clx, end=fc_clx + lcb_clx)
   let clx_reader = BinaryReader::from_view(clx_view)
   let mut clx_offset = 0
   while clx_offset < clx_view.length() && clx_reader.u8(clx_offset) == 0x01 {
@@ -144,7 +144,7 @@ pub fn bench_parse_intermediate(
     raise CfbError("No Pcdt marker")
   }
   let lcb = clx_reader.u32(clx_offset + 1)
-  let plc_pcd_view = clx_view.view(
+  let plc_pcd_view = clx_view.exact_view(
     start=clx_offset + 5,
     end=clx_offset + 5 + lcb,
   )
@@ -153,11 +153,11 @@ pub fn bench_parse_intermediate(
   if pcd_count <= 0 {
     raise CfbError("No pieces")
   }
-  let cps = Array::new()
+  let cps = Array(capacity=0)
   for i in 0..<(pcd_count + 1) {
     cps.push(plc_reader.u32(i * 4))
   }
-  let document_text = StringBuilder::new()
+  let document_text = StringBuilder::StringBuilder()
   let mut piece_offset = (pcd_count + 1) * 4
   for i in 0..<pcd_count {
     let fc_raw = plc_reader.u32(piece_offset + 2)
@@ -191,7 +191,7 @@ pub fn bench_parse_intermediate(
   }
   let full_text = document_text.to_string()
   let clean_full_text = full_text.replace(old="\r", new="\n")
-  let piece_entries = Array::new()
+  let piece_entries = Array(capacity=0)
   {
     let mut pe = 0
     while pe < pcd_count {
@@ -221,7 +221,10 @@ pub fn bench_parse_intermediate(
   let stshf_fc = fib_reader.u32(fib_rgfc_lcb_start + 1 * 8)
   let stshf_lcb = fib_reader.u32(fib_rgfc_lcb_start + 1 * 8 + 4)
   let styles = if stshf_lcb > 0 {
-    let stshf_view = table_bytes.view(start=stshf_fc, end=stshf_fc + stshf_lcb)
+    let stshf_view = table_bytes.exact_view(
+      start=stshf_fc,
+      end=stshf_fc + stshf_lcb,
+    )
     parse_styles(stshf_view)
   } else {
     StyleCollection::{
@@ -240,7 +243,7 @@ pub fn bench_parse_intermediate(
   let resolver = AssetResolver::{
     data_bytes,
     object_pool,
-    assets: Array::new(),
+    assets: Array(capacity=0),
     asset_cache: Map([], capacity=16),
     used_names: Map([], capacity=16),
     content_dedup: Map([], capacity=16),
@@ -273,7 +276,7 @@ pub fn bench_parse_intermediate(
 pub fn bench_paragraph_loop(
   intermediate : ParseIntermediate,
 ) -> Array[ParagraphInfo] {
-  let paragraphs = Array::new()
+  let paragraphs = Array(capacity=0)
   let mut chpx_cursor = 0
   if intermediate.papx_runs.length() > 0 {
     let mut ri = 0
@@ -327,7 +330,7 @@ pub fn bench_paragraph_loop(
           clean_para_text
         }
       }
-      let mut last_ch : Int = 0x0D
+      let mut last_ch : Int32 = 0x0D
       let mut ti = String::length(para_text) - 1
       while ti >= 0 {
         let tc = para_text[ti].to_int()
@@ -379,12 +382,12 @@ pub fn bench_paragraph_loop(
 ///|
 /// Count of paragraphs, runs etc
 pub struct ParseDiagnostics {
-  para_count : Int
-  chpx_run_count : Int
-  papx_run_count : Int
-  text_length : Int
-  asset_count : Int
-  block_count : Int
+  para_count : Int32
+  chpx_run_count : Int32
+  papx_run_count : Int32
+  text_length : Int32
+  asset_count : Int32
+  block_count : Int32
 }
 
 ///|
@@ -402,14 +405,14 @@ pub fn bench_get_diagnostics(result : MsDocParseResult) -> ParseDiagnostics {
 
 ///|
 /// Get textbox count from a parse result
-pub fn bench_get_textbox_count(result : MsDocParseResult) -> Int {
+pub fn bench_get_textbox_count(result : MsDocParseResult) -> Int32 {
   result.textboxes.length()
 }
 
 ///|
 /// Get textbox info as string
 pub fn bench_get_textbox_info(result : MsDocParseResult) -> String {
-  let sb = StringBuilder::new()
+  let sb = StringBuilder::StringBuilder()
   sb <+ "Textboxes: \{result.textboxes.length()}\n"
   for i in 0..<result.textboxes.length() {
     let tb = result.textboxes[i]
@@ -445,8 +448,8 @@ pub fn bench_get_textbox_info(result : MsDocParseResult) -> String {
 ///|
 /// Diagnose textbox extraction from raw FIB
 pub fn bench_diagnose_txbx(input : FixedArray[Byte]) -> String raise {
-  let sb = StringBuilder::new()
-  let warnings = Array::new()
+  let sb = StringBuilder::StringBuilder()
+  let warnings = Array(capacity=0)
   let container = parse_cfb(input, warnings)
   let word_bytes = match cfb_get_stream(container, "WordDocument") {
     Some(bytes) => bytes
@@ -502,7 +505,7 @@ pub fn bench_diagnose_txbx(input : FixedArray[Byte]) -> String raise {
   if ccp_txbx > 0 &&
     lcb_plcftxbx_txt > 0 &&
     fc_plcftxbx_txt + lcb_plcftxbx_txt <= table_bytes.length() {
-    let txbx_view = table_bytes.view(
+    let txbx_view = table_bytes.exact_view(
       start=fc_plcftxbx_txt,
       end=fc_plcftxbx_txt + lcb_plcftxbx_txt,
     )
@@ -515,7 +518,7 @@ pub fn bench_diagnose_txbx(input : FixedArray[Byte]) -> String raise {
     sb <+ "PlcftxbxTxt: count=\{txbx_count}, lcb=\{lcb_plcftxbx_txt}\n"
 
     if txbx_count > 0 {
-      let txbx_cps = Array::new()
+      let txbx_cps = Array(capacity=0)
       for i in 0..<(txbx_count + 1) {
         txbx_cps.push(txbx_reader.u32(i * 4))
       }
@@ -540,7 +543,7 @@ pub fn bench_diagnose_txbx(input : FixedArray[Byte]) -> String raise {
 
 ///|
 /// Phase: Only resolve_papx_run for all paragraphs
-pub fn bench_resolve_all_papx(intermediate : ParseIntermediate) -> Int {
+pub fn bench_resolve_all_papx(intermediate : ParseIntermediate) -> Int32 {
   let mut count = 0
   for run in intermediate.papx_runs {
     let cp_start = run.cp_start
@@ -560,7 +563,7 @@ pub fn bench_resolve_all_papx(intermediate : ParseIntermediate) -> Int {
 
 ///|
 /// Phase: Only build_char_segments for all paragraphs
-pub fn bench_build_all_segments(intermediate : ParseIntermediate) -> Int {
+pub fn bench_build_all_segments(intermediate : ParseIntermediate) -> Int32 {
   let mut total_segments = 0
   let mut chpx_cursor = 0
   for run in intermediate.papx_runs {
@@ -598,7 +601,7 @@ pub fn bench_build_all_segments(intermediate : ParseIntermediate) -> Int {
 
 ///|
 /// Phase: Only process_inline_fields for all paragraphs (with pre-built segments)
-pub fn bench_process_all_fields(intermediate : ParseIntermediate) -> Int {
+pub fn bench_process_all_fields(intermediate : ParseIntermediate) -> Int32 {
   let mut total_runs = 0
   let mut chpx_cursor = 0
   for run in intermediate.papx_runs {

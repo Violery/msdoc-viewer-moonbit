@@ -10,20 +10,20 @@
 /// Returns (textbox, header_textbox, header, footnote, endnote, comment) texts.
 pub fn extract_all_subdocuments(
   word_bytes : FixedArray[Byte],
-  cps : Array[Int],
+  cps : Array[Int32],
   plc_reader : BinaryReader,
-  pcd_count : Int,
-  main_story_end : Int,
-  ccp_ftn : Int,
-  ccp_hdd : Int,
-  ccp_atn : Int,
-  ccp_edn : Int,
-  ccp_txbx : Int,
-  ccp_hdr_txbx : Int,
+  pcd_count : Int32,
+  main_story_end : Int32,
+  ccp_ftn : Int32,
+  ccp_hdd : Int32,
+  ccp_atn : Int32,
+  ccp_edn : Int32,
+  ccp_txbx : Int32,
+  ccp_hdr_txbx : Int32,
 ) -> (String, String, String, String, String, String) {
   // Build contiguous CP ranges for each subdoc type
   let base = main_story_end
-  let ranges : Array[(Int, Int)] = [
+  let ranges : Array[(Int32, Int32)] = [
     (
       base + ccp_ftn + ccp_hdd + ccp_atn + ccp_edn,
       base + ccp_ftn + ccp_hdd + ccp_atn + ccp_edn + ccp_txbx,
@@ -49,12 +49,12 @@ pub fn extract_all_subdocuments(
     ccp_atn > 0,
   ]
   let sbs : Array[StringBuilder] = [
-    StringBuilder::new(),
-    StringBuilder::new(),
-    StringBuilder::new(),
-    StringBuilder::new(),
-    StringBuilder::new(),
-    StringBuilder::new(),
+    StringBuilder::StringBuilder(),
+    StringBuilder::StringBuilder(),
+    StringBuilder::StringBuilder(),
+    StringBuilder::StringBuilder(),
+    StringBuilder::StringBuilder(),
+    StringBuilder::StringBuilder(),
   ]
 
   // Single pass: for each piece, check overlap with each active range
@@ -117,13 +117,13 @@ pub fn extract_all_subdocuments(
 /// Extracts text from CP range [cp_start, cp_end) using piece table overlap detection
 pub fn extract_subdocument_text(
   word_bytes : FixedArray[Byte],
-  cps : Array[Int],
+  cps : Array[Int32],
   plc_reader : BinaryReader,
-  pcd_count : Int,
-  cp_start : Int,
-  cp_end : Int,
+  pcd_count : Int32,
+  cp_start : Int32,
+  cp_end : Int32,
 ) -> String {
-  let sb = StringBuilder::new()
+  let sb = StringBuilder::StringBuilder()
   let mut piece_offset = (pcd_count + 1) * 4
   for i in 0..<pcd_count {
     let cp_s = cps[i]
@@ -169,11 +169,11 @@ pub fn extract_subdocument_text(
 /// Extract footer subdocument text
 pub fn extract_footnote_text(
   word_bytes : FixedArray[Byte],
-  cps : Array[Int],
+  cps : Array[Int32],
   plc_reader : BinaryReader,
-  pcd_count : Int,
-  main_story_end : Int,
-  ccp_ftn : Int,
+  pcd_count : Int32,
+  main_story_end : Int32,
+  ccp_ftn : Int32,
 ) -> String {
   if ccp_ftn <= 0 {
     return ""
@@ -189,12 +189,12 @@ pub fn extract_footnote_text(
 /// Extract header/footer subdocument text
 pub fn extract_header_text(
   word_bytes : FixedArray[Byte],
-  cps : Array[Int],
+  cps : Array[Int32],
   plc_reader : BinaryReader,
-  pcd_count : Int,
-  main_story_end : Int,
-  ccp_ftn : Int,
-  ccp_hdd : Int,
+  pcd_count : Int32,
+  main_story_end : Int32,
+  ccp_ftn : Int32,
+  ccp_hdd : Int32,
 ) -> String {
   if ccp_hdd <= 0 {
     return ""
@@ -210,14 +210,14 @@ pub fn extract_header_text(
 /// Extract endnote subdocument text
 pub fn extract_endnote_text(
   word_bytes : FixedArray[Byte],
-  cps : Array[Int],
+  cps : Array[Int32],
   plc_reader : BinaryReader,
-  pcd_count : Int,
-  main_story_end : Int,
-  ccp_ftn : Int,
-  ccp_hdd : Int,
-  ccp_atn : Int,
-  ccp_edn : Int,
+  pcd_count : Int32,
+  main_story_end : Int32,
+  ccp_ftn : Int32,
+  ccp_hdd : Int32,
+  ccp_atn : Int32,
+  ccp_edn : Int32,
 ) -> String {
   if ccp_edn <= 0 {
     return ""
@@ -233,15 +233,15 @@ pub fn extract_endnote_text(
 /// Extract textbox subdocument text
 pub fn extract_textbox_text(
   word_bytes : FixedArray[Byte],
-  cps : Array[Int],
+  cps : Array[Int32],
   plc_reader : BinaryReader,
-  pcd_count : Int,
-  main_story_end : Int,
-  ccp_ftn : Int,
-  ccp_hdd : Int,
-  ccp_atn : Int,
-  ccp_edn : Int,
-  ccp_txbx : Int,
+  pcd_count : Int32,
+  main_story_end : Int32,
+  ccp_ftn : Int32,
+  ccp_hdd : Int32,
+  ccp_atn : Int32,
+  ccp_edn : Int32,
+  ccp_txbx : Int32,
 ) -> String {
   if ccp_txbx <= 0 {
     return ""
@@ -259,16 +259,16 @@ pub fn extract_textbox_text(
 /// Header textboxes live after all other subdocuments including regular textboxes
 pub fn extract_header_textbox_text(
   word_bytes : FixedArray[Byte],
-  cps : Array[Int],
+  cps : Array[Int32],
   plc_reader : BinaryReader,
-  pcd_count : Int,
-  main_story_end : Int,
-  ccp_ftn : Int,
-  ccp_hdd : Int,
-  ccp_atn : Int,
-  ccp_edn : Int,
-  ccp_txbx : Int,
-  ccp_hdr_txbx : Int,
+  pcd_count : Int32,
+  main_story_end : Int32,
+  ccp_ftn : Int32,
+  ccp_hdd : Int32,
+  ccp_atn : Int32,
+  ccp_edn : Int32,
+  ccp_txbx : Int32,
+  ccp_hdr_txbx : Int32,
 ) -> String {
   if ccp_hdr_txbx <= 0 {
     return ""
@@ -291,13 +291,13 @@ pub fn extract_header_textbox_text(
 /// Comments live in the CP range [ccpText + ccpFtn + ccpHdd, + ccpAtn)
 pub fn extract_comment_text(
   word_bytes : FixedArray[Byte],
-  cps : Array[Int],
+  cps : Array[Int32],
   plc_reader : BinaryReader,
-  pcd_count : Int,
-  main_story_end : Int,
-  ccp_ftn : Int,
-  ccp_hdd : Int,
-  ccp_atn : Int,
+  pcd_count : Int32,
+  main_story_end : Int32,
+  ccp_ftn : Int32,
+  ccp_hdd : Int32,
+  ccp_atn : Int32,
 ) -> String {
   if ccp_atn <= 0 {
     return ""

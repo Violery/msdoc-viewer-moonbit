@@ -1,3 +1,5 @@
+pkgtype(kind: "executable")
+
 import {
   "XiaoChenxu/msdoc-viewer/core",
 }
@@ -5,7 +7,6 @@ import {
 supported_targets = "js"
 
 options(
-  "is-main": true,
   link: {
     "js": {
       "format": "esm",

@@ -9,8 +9,8 @@ pub struct Asset {
   mime : String
   bytes : FixedArray[Byte]
   data_url : String
-  width : Int
-  height : Int
+  width : Int32
+  height : Int32
 }
 
 ///|
@@ -276,8 +276,8 @@ pub fn detect_mime_from_bytes(bytes : FixedArray[Byte]) -> String {
 /// Returns (width_twips, height_twips, mx, my) or None if not available
 pub fn extract_pic_dimensions(
   bytes : FixedArray[Byte],
-  offset : Int,
-) -> (Int, Int, Int, Int)? {
+  offset : Int32,
+) -> (Int32, Int32, Int32, Int32)? {
   if offset + 68 > bytes.length() {
     return None
   }
@@ -306,11 +306,11 @@ pub fn extract_pic_dimensions(
 ///|
 /// Returns (width_twips, height_twips)
 pub fn calculate_display_dimensions(
-  dxa_goal : Int,
-  dya_goal : Int,
-  mx : Int,
-  my : Int,
-) -> (Int, Int) {
+  dxa_goal : Int32,
+  dya_goal : Int32,
+  mx : Int32,
+  my : Int32,
+) -> (Int32, Int32) {
   let width = if mx > 0 { dxa_goal * mx / 1000 } else { dxa_goal }
   let height = if my > 0 { dya_goal * my / 1000 } else { dya_goal }
   (width, height)
@@ -320,7 +320,7 @@ pub fn calculate_display_dimensions(
 
 ///|
 /// Returns (width_px, height_px) or (0, 0) if unable to extract
-pub fn extract_image_dimensions(bytes : FixedArray[Byte]) -> (Int, Int) {
+pub fn extract_image_dimensions(bytes : FixedArray[Byte]) -> (Int32, Int32) {
   if bytes.length() < 8 {
     return (0, 0)
   }
@@ -358,7 +358,7 @@ pub fn extract_image_dimensions(bytes : FixedArray[Byte]) -> (Int, Int) {
 
 ///|
 /// PNG signature (8 bytes) + chunk length (4 bytes) + "IHDR" (4 bytes) + width (4 bytes) + height (4 bytes)
-fn extract_png_dimensions(bytes : FixedArray[Byte]) -> (Int, Int) {
+fn extract_png_dimensions(bytes : FixedArray[Byte]) -> (Int32, Int32) {
   if bytes.length() < 24 {
     return (0, 0)
   }
@@ -378,7 +378,7 @@ fn extract_png_dimensions(bytes : FixedArray[Byte]) -> (Int, Int) {
 
 ///|
 /// Scans for SOF0 (0xFFC0) or SOF2 (0xFFC2) marker
-fn extract_jpeg_dimensions(bytes : FixedArray[Byte]) -> (Int, Int) {
+fn extract_jpeg_dimensions(bytes : FixedArray[Byte]) -> (Int32, Int32) {
   let mut i = 2
   while i + 9 < bytes.length() {
     // Look for SOF markers: 0xFFC0 or 0xFFC2 (progressive)
@@ -412,7 +412,7 @@ fn extract_jpeg_dimensions(bytes : FixedArray[Byte]) -> (Int, Int) {
 
 ///|
 /// rclBounds: left (4 bytes) + top (4 bytes) + right (4 bytes) + bottom (4 bytes)
-fn extract_emf_dimensions(bytes : FixedArray[Byte]) -> (Int, Int) {
+fn extract_emf_dimensions(bytes : FixedArray[Byte]) -> (Int32, Int32) {
   if bytes.length() < 40 {
     return (0, 0)
   }
@@ -438,7 +438,7 @@ fn extract_emf_dimensions(bytes : FixedArray[Byte]) -> (Int, Int) {
 
 ///|
 /// Find PNG IEND marker end
-fn find_png_end(bytes : FixedArray[Byte], start : Int) -> Int {
+fn find_png_end(bytes : FixedArray[Byte], start : Int32) -> Int32 {
   let mut i = start + 8
   while i + 8 <= bytes.length() {
     if bytes[i] == 0x49 &&
@@ -454,7 +454,7 @@ fn find_png_end(bytes : FixedArray[Byte], start : Int) -> Int {
 
 ///|
 /// Find JPEG EOI marker end
-fn find_jpeg_end(bytes : FixedArray[Byte], start : Int) -> Int {
+fn find_jpeg_end(bytes : FixedArray[Byte], start : Int32) -> Int32 {
   let mut i = start + 2
   while i + 1 < bytes.length() {
     if bytes[i] == 0xFF && bytes[i + 1] == 0xD9 {
@@ -467,7 +467,7 @@ fn find_jpeg_end(bytes : FixedArray[Byte], start : Int) -> Int {
 
 ///|
 /// Find GIF trailer end
-fn find_gif_end(bytes : FixedArray[Byte], start : Int) -> Int {
+fn find_gif_end(bytes : FixedArray[Byte], start : Int32) -> Int32 {
   let mut i = start + 6
   while i < bytes.length() {
     if bytes[i] == 0x3B {
@@ -480,7 +480,7 @@ fn find_gif_end(bytes : FixedArray[Byte], start : Int) -> Int {
 
 ///|
 /// Find BMP end from file size field
-fn find_bmp_end(bytes : FixedArray[Byte], start : Int) -> Int {
+fn find_bmp_end(bytes : FixedArray[Byte], start : Int32) -> Int32 {
   if start + 6 <= bytes.length() {
     let reader = BinaryReader::make(bytes)
     let size = reader.u32(start + 2)
@@ -495,8 +495,8 @@ fn find_bmp_end(bytes : FixedArray[Byte], start : Int) -> Int {
 /// Detect image segment in bytes, scanning for magic bytes
 struct ImageSegment {
   mime : String
-  start : Int
-  end : Int
+  start : Int32
+  end : Int32
 }
 
 ///| Scan for image magic bytes and determine image boundaries
@@ -512,7 +512,7 @@ pub fn detect_image_segment(bytes : FixedArray[Byte]) -> ImageSegment? {
   // Check BMP/TIFF at position 0 only (avoid false positives in OLE data)
   if bytes[0] == 0x42 && bytes[1] == 0x4D {
     let end = find_bmp_end(bytes, 0)
-    return Some(ImageSegment::{ mime: "image/bmp", start: 0, end })
+    return Some(ImageSegment::{ mime: "image/bmp", start: 0, end, })
   }
   if bytes[0] == 0x49 &&
     bytes[1] == 0x49 &&
@@ -542,18 +542,18 @@ pub fn detect_image_segment(bytes : FixedArray[Byte]) -> ImageSegment? {
       bytes[i + 2] == 0x4E &&
       bytes[i + 3] == 0x47 {
       let end = find_png_end(bytes, i)
-      return Some(ImageSegment::{ mime: "image/png", start: i, end })
+      return Some(ImageSegment::{ mime: "image/png", start: i, end, })
     }
     if bytes[i] == 0xFF && bytes[i + 1] == 0xD8 && bytes[i + 2] == 0xFF {
       let end = find_jpeg_end(bytes, i)
-      return Some(ImageSegment::{ mime: "image/jpeg", start: i, end })
+      return Some(ImageSegment::{ mime: "image/jpeg", start: i, end, })
     }
     if bytes[i] == 0x47 &&
       bytes[i + 1] == 0x49 &&
       bytes[i + 2] == 0x46 &&
       bytes[i + 3] == 0x38 {
       let end = find_gif_end(bytes, i)
-      return Some(ImageSegment::{ mime: "image/gif", start: i, end })
+      return Some(ImageSegment::{ mime: "image/gif", start: i, end, })
     }
     i += 1
   }
@@ -565,7 +565,7 @@ pub fn detect_image_segment(bytes : FixedArray[Byte]) -> ImageSegment? {
 /// Extract picture asset from data bytes with picture offset
 pub fn extract_picture_asset(
   data_bytes : FixedArray[Byte],
-  picture_offset : Int,
+  picture_offset : Int32,
 ) -> Asset? {
   extract_picture_asset_with_config(
     data_bytes,
@@ -580,7 +580,7 @@ pub fn extract_picture_asset(
 /// When defer=true, skips base64 encoding and uses placeholder (for async processing)
 pub fn extract_picture_asset_with_config(
   data_bytes : FixedArray[Byte],
-  picture_offset : Int,
+  picture_offset : Int32,
   config : ImageProcessorConfig,
 ) -> Asset? {
   extract_picture_asset_impl(data_bytes, picture_offset, config, false)
@@ -590,7 +590,7 @@ pub fn extract_picture_asset_with_config(
 /// Extract picture asset with deferred processing (skip base64, use placeholder)
 pub fn extract_picture_asset_deferred(
   data_bytes : FixedArray[Byte],
-  picture_offset : Int,
+  picture_offset : Int32,
 ) -> Asset? {
   extract_picture_asset_impl(
     data_bytes,
@@ -604,7 +604,7 @@ pub fn extract_picture_asset_deferred(
 
 ///|
 /// This is the fastest option for parse time — defers ALL image work to render time
-pub fn create_placeholder_asset(picture_offset : Int) -> Asset {
+pub fn create_placeholder_asset(picture_offset : Int32) -> Asset {
   // Create a valid SVG placeholder with base64 encoding to avoid HTML escaping issues
   let placeholder_svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"150\" viewBox=\"0 0 200 150\">" +
     "<rect width=\"200\" height=\"150\" fill=\"#f8f9fa\" stroke=\"#dee2e6\" stroke-width=\"1\"/>" +
@@ -640,7 +640,7 @@ pub struct ImageExtractor {
 ///|
 /// Create an image extractor from raw document data
 pub fn create_image_extractor(data_bytes : FixedArray[Byte]) -> ImageExtractor {
-  ImageExtractor::{ data_bytes, config: default_image_config() }
+  ImageExtractor::{ data_bytes, config: default_image_config(), }
 }
 
 ///|
@@ -649,7 +649,7 @@ pub fn create_image_extractor_with_config(
   data_bytes : FixedArray[Byte],
   config : ImageProcessorConfig,
 ) -> ImageExtractor {
-  ImageExtractor::{ data_bytes, config }
+  ImageExtractor::{ data_bytes, config, }
 }
 
 ///| Extract a single image from the document data
@@ -658,7 +658,7 @@ pub fn create_image_extractor_with_config(
 /// Returns the processed asset with real data URL, or None if extraction fails
 pub fn extract_image(
   extractor : ImageExtractor,
-  picture_offset : Int,
+  picture_offset : Int32,
 ) -> Asset? {
   extract_picture_asset_with_config(
     extractor.data_bytes,
@@ -671,7 +671,7 @@ pub fn extract_image(
 /// Internal implementation for picture asset extraction
 fn extract_picture_asset_impl(
   data_bytes : FixedArray[Byte],
-  picture_offset : Int,
+  picture_offset : Int32,
   config : ImageProcessorConfig,
   is_deferred : Bool,
 ) -> Asset? {
@@ -719,10 +719,13 @@ fn extract_picture_asset_impl(
     Some(segment) => {
       // Extract only the detected image segment bytes
       // This handles WMF/EMF files that contain embedded JPEG/PNG correctly
-      let image_bytes = if segment.start == 0 && segment.end >= picture_chunk.length() {
-        picture_chunk  // Full picture is the image
+      let image_bytes = if segment.start == 0 &&
+        segment.end >= picture_chunk.length() {
+        picture_chunk // Full picture is the image
       } else {
-        FixedArray::makei(segment.end - segment.start, fn(i) { picture_chunk[segment.start + i] })
+        FixedArray::makei(segment.end - segment.start, fn(i) {
+          picture_chunk[segment.start + i]
+        })
       }
 
       // If deferred, skip processing and use placeholder
@@ -830,7 +833,7 @@ fn extract_picture_asset_impl(
 /// Returns asset with raw bytes and detected mime type, but no processed data_url
 pub fn extract_raw_image_asset(
   data_bytes : FixedArray[Byte],
-  picture_offset : Int,
+  picture_offset : Int32,
 ) -> Asset? {
   if picture_offset < 0 || picture_offset + 68 > data_bytes.length() {
     return None
@@ -1151,7 +1154,7 @@ pub fn process_raw_image_asset(asset : Asset) -> Asset {
 ///|
 /// Returns new array with processed images
 pub fn process_all_raw_images(assets : Array[Asset]) -> Array[Asset] {
-  let processed : Array[Asset] = Array::new()
+  let processed : Array[Asset] = Array(capacity=0)
   for asset in assets {
     if asset.data_url.length() == 0 && asset.bytes.length() > 0 {
       // Raw image that needs processing
@@ -1166,7 +1169,7 @@ pub fn process_all_raw_images(assets : Array[Asset]) -> Array[Asset] {
 
 ///|
 /// Create a loading placeholder SVG for deferred image processing
-fn create_loading_placeholder(mime : String, size : Int) -> String {
+fn create_loading_placeholder(mime : String, size : Int32) -> String {
   let size_kb = size / 1024
   let svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"150\" viewBox=\"0 0 200 150\">" +
     "<rect width=\"200\" height=\"150\" fill=\"#f8f9fa\" stroke=\"#dee2e6\" stroke-width=\"1\"/>" +
@@ -1214,7 +1217,7 @@ pub fn process_asset_image(asset : Asset) -> String {
 ///|
 /// Returns an array of (index, data_url) pairs for updating
 pub fn process_all_asset_images(assets : Array[Asset]) -> Array[Asset] {
-  let processed : Array[Asset] = Array::new()
+  let processed : Array[Asset] = Array(capacity=0)
   for asset in assets {
     let new_url = process_asset_image(asset)
     processed.push(Asset::{
@@ -1233,7 +1236,7 @@ pub fn process_all_asset_images(assets : Array[Asset]) -> Array[Asset] {
 
 ///|
 /// Read a null-terminated C string from bytes (Latin-1/Windows-1252)
-fn read_c_string(bytes : FixedArray[Byte], offset : Int) -> (String, Int) {
+fn read_c_string(bytes : FixedArray[Byte], offset : Int32) -> (String, Int32) {
   let mut end = offset
   while end < bytes.length() && bytes[end] != 0 {
     end += 1
@@ -1266,7 +1269,7 @@ pub fn parse_ole10_native(bytes : FixedArray[Byte]) -> OLE10Info? {
     offset += 4
     if data_size > 0 && offset + data_size <= bytes.length() {
       let data_bytes = FixedArray::makei(data_size, fn(i) { bytes[offset + i] })
-      return Some(OLE10Info::{ label, bytes: data_bytes })
+      return Some(OLE10Info::{ label, bytes: data_bytes, })
     }
   }
   None
@@ -1326,7 +1329,7 @@ fn read_object_storage(
                   width: 0,
                   height: 0,
                 })
-                return ObjectStorageInfo::{ attachment, object_data: None }
+                return ObjectStorageInfo::{ attachment, object_data: None, }
               }
               None => ignore(bytes)
             }
@@ -1449,7 +1452,7 @@ fn read_object_storage(
     }
   }
 
-  ObjectStorageInfo::{ attachment, object_data }
+  ObjectStorageInfo::{ attachment, object_data, }
 }
 
 ///|

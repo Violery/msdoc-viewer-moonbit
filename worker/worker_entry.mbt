@@ -21,14 +21,16 @@ pub fn worker_render(input : FixedArray[Byte]) -> String {
     let result = @core.render_parsed(parsed)
     // Collect asset CFB offsets indexed by parsed.assets position
     // Non-image or empty assets get empty string
-    let offsets = StringBuilder::new()
+    let offsets = StringBuilder::StringBuilder()
     let mut first = true
     for asset in parsed.assets {
       if !first {
         offsets <+ ","
       }
       first = false
-      if asset.asset_type == "image" && asset.bytes.length() > 0 && asset.id.length() > 10 {
+      if asset.asset_type == "image" &&
+        asset.bytes.length() > 0 &&
+        asset.id.length() > 10 {
         offsets <+ "\{asset.id[10 : asset.id.length()]}"
       }
     }
@@ -55,10 +57,10 @@ pub fn worker_parse_to_html(input : FixedArray[Byte]) -> String {
 /// Returns base64 data URL or error
 pub fn worker_extract_image(
   input : FixedArray[Byte],
-  picture_offset : Int,
+  picture_offset : Int32,
 ) -> String {
   try {
-    let warnings = Array::new()
+    let warnings = Array(capacity=0)
     let container = @core.parse_cfb(input, warnings)
     let data_bytes = match @core.cfb_get_stream(container, "Data") {
       Some(bytes) => bytes
@@ -83,14 +85,14 @@ pub fn worker_extract_all_images(
   offsets_json : String,
 ) -> String {
   try {
-    let warnings = Array::new()
+    let warnings = Array(capacity=0)
     let container = @core.parse_cfb(input, warnings)
     let data_bytes = match @core.cfb_get_stream(container, "Data") {
       Some(bytes) => bytes
       None => return "[]"
     }
     let extractor = @core.create_image_extractor(data_bytes)
-    let sb = StringBuilder::new()
+    let sb = StringBuilder::StringBuilder()
     sb <+ "["
     // Parse offsets from JSON array string (simple parser)
     let mut first = true

@@ -3,21 +3,21 @@
 ///|
 /// Piece in the piece table
 pub struct Piece {
-  index : Int
+  index : Int32
   compressed : Bool
-  fc : Int
-  cp_start : Int
-  cp_end : Int
-  actual_byte_start : Int
-  byte_length : Int
-  actual_byte_end : Int
+  fc : Int32
+  cp_start : Int32
+  cp_end : Int32
+  actual_byte_start : Int32
+  byte_length : Int32
+  actual_byte_end : Int32
 }
 
 ///|
 /// Piece table
 
 ///|
-fn cp1252_to_unicode(code : Int) -> Int {
+fn cp1252_to_unicode(code : Int32) -> Int32 {
   match code {
     0x82 => 0x201A
     0x83 => 0x0192
@@ -52,7 +52,7 @@ fn cp1252_to_unicode(code : Int) -> Int {
 ///|
 /// Optimized: uses write_char instead of string interpolation
 fn decode_compressed_view(bytes : ArrayView[Byte]) -> String {
-  let sb = StringBuilder::new()
+  let sb = StringBuilder::StringBuilder()
   let len = bytes.length()
   let mut i = 0
   while i < len {
@@ -72,7 +72,7 @@ fn decode_compressed_view(bytes : ArrayView[Byte]) -> String {
 ///|
 /// Optimized: uses write_char instead of string interpolation
 fn decode_unicode_view(bytes : ArrayView[Byte]) -> String {
-  let sb = StringBuilder::new()
+  let sb = StringBuilder::StringBuilder()
   let len = bytes.length()
   let mut i = 0
   while i + 1 < len {
@@ -110,7 +110,7 @@ pub fn extract_piece_text(
   word_bytes : FixedArray[Byte],
   piece : Piece,
 ) -> String {
-  let view = word_bytes.view(
+  let view = word_bytes.exact_view(
     start=piece.actual_byte_start,
     end=piece.actual_byte_end,
   )

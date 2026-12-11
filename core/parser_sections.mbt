@@ -6,11 +6,11 @@
 /// Parse PlcfSed to get section boundaries and properties
 pub fn parse_sections(
   fib_reader : BinaryReader,
-  fib_rgfc_lcb_start : Int,
+  fib_rgfc_lcb_start : Int32,
   table_bytes : FixedArray[Byte],
   word_bytes : FixedArray[Byte],
 ) -> Array[SectionProperties] {
-  let sections = Array::new()
+  let sections = Array(capacity=0)
   let fc_plcf_sed = fib_reader.u32(fib_rgfc_lcb_start + 6 * 8)
   let lcb_plcf_sed = fib_reader.u32(fib_rgfc_lcb_start + 6 * 8 + 4)
 
@@ -18,7 +18,7 @@ pub fn parse_sections(
     return sections
   }
 
-  let sed_view = table_bytes.view(
+  let sed_view = table_bytes.exact_view(
     start=fc_plcf_sed,
     end=fc_plcf_sed + lcb_plcf_sed,
   )
@@ -34,7 +34,7 @@ pub fn parse_sections(
   }
 
   // Read section boundary CPs
-  let sed_cps = Array::new()
+  let sed_cps = Array(capacity=0)
   for i in 0..<(section_count + 1) {
     sed_cps.push(sed_reader.u32(i * 4))
   }

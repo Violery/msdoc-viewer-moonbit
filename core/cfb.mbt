@@ -17,7 +17,7 @@ fn ascii_to_lower(s : String) -> String {
   if !has_upper {
     return s
   }
-  let sb = StringBuilder::new()
+  let sb = StringBuilder::StringBuilder()
   i = 0
   while i < len {
     let ch = s[i].to_int()
@@ -44,40 +44,40 @@ fn ascii_to_lower(s : String) -> String {
 ///|
 /// CFB directory entry
 pub struct CFBEntry {
-  id : Int
+  id : Int32
   name : String
-  object_type : Int
-  color_flag : Int
-  left_sibling_id : Int
-  right_sibling_id : Int
-  child_id : Int
-  start_sector : Int
-  stream_size : Int
+  object_type : Int32
+  color_flag : Int32
+  left_sibling_id : Int32
+  right_sibling_id : Int32
+  child_id : Int32
+  start_sector : Int32
+  stream_size : Int32
 }
 
 ///|
 /// CFB container result
 pub struct CFBContainer {
   bytes : FixedArray[Byte]
-  major_version : Int
-  sector_size : Int
-  mini_sector_size : Int
-  mini_stream_cutoff_size : Int
+  major_version : Int32
+  sector_size : Int32
+  mini_sector_size : Int32
+  mini_stream_cutoff_size : Int32
   warnings : Array[String]
   entries : Array[CFBEntry]
-  root_id : Int
-  fat : Array[Int]
-  mini_fat : Array[Int]
+  root_id : Int32
+  fat : Array[Int32]
+  mini_fat : Array[Int32]
   root_stream_bytes : FixedArray[Byte]
-  stream_map : Map[String, Int]
+  stream_map : Map[String, Int32]
 }
 
 ///|
 /// Read a sector at absolute position
 fn read_sector_absolute(
   bytes : FixedArray[Byte],
-  sector_size : Int,
-  sid : Int,
+  sector_size : Int32,
+  sid : Int32,
 ) -> FixedArray[Byte]? {
   let start = 512 + sid * sector_size
   let end = start + sector_size
@@ -90,8 +90,12 @@ fn read_sector_absolute(
 
 ///|
 /// Collect sector chain following FAT
-fn collect_chain(start_sid : Int, fat : Array[Int], limit : Int) -> Array[Int] {
-  let chain = Array::new()
+fn collect_chain(
+  start_sid : Int32,
+  fat : Array[Int32],
+  limit : Int32,
+) -> Array[Int32] {
+  let chain = Array(capacity=0)
   let mut sid = start_sid
   let mut counter = 0
   while sid >= 0 && sid < fat.length() && !is_special_sector_id(sid) {
@@ -113,9 +117,9 @@ fn collect_chain(start_sid : Int, fat : Array[Int], limit : Int) -> Array[Int] {
 /// Read bytes from sector chain (optimized: no per-sector allocation)
 fn read_chain_bytes(
   bytes : FixedArray[Byte],
-  sector_size : Int,
-  start_sid : Int,
-  fat : Array[Int],
+  sector_size : Int32,
+  start_sid : Int32,
+  fat : Array[Int32],
   warnings : Array[String],
 ) -> FixedArray[Byte] {
   if start_sid < 0 || is_special_sector_id(start_sid) {
@@ -152,8 +156,8 @@ fn read_chain_bytes(
 /// Decode UTF-16LE name string
 fn decode_utf16le_name(
   reader : BinaryReader,
-  entry_offset : Int,
-  byte_length : Int,
+  entry_offset : Int32,
+  byte_length : Int32,
 ) -> String {
   reader.utf16le(entry_offset, byte_length)
 }
@@ -198,7 +202,7 @@ pub fn parse_cfb(
   }
 
   // Read header DIFAT (109 entries)
-  let header_difat = Array::new()
+  let header_difat = Array(capacity=0)
   for i in 0..<109 {
     let sid = reader.u32(76 + i * 4)
     if !is_special_sector_id(sid) && sid >= 0 {
@@ -239,7 +243,7 @@ pub fn parse_cfb(
   }
 
   // Build FAT table
-  let fat = Array::new()
+  let fat = Array(capacity=0)
   for fat_sid in difat {
     match read_sector_absolute(bytes, sector_size, fat_sid) {
       Some(fat_sector) => {
@@ -268,7 +272,7 @@ pub fn parse_cfb(
   )
   warnings.push("Directory bytes length: \{directory_bytes.length()}")
   let directory_reader = BinaryReader::make(directory_bytes)
-  let entries = Array::new()
+  let entries = Array(capacity=0)
   let mut offset = 0
   let mut id = 0
   while offset + 128 <= directory_bytes.length() {
@@ -321,7 +325,7 @@ pub fn parse_cfb(
   }
 
   // Read Mini-FAT sectors
-  let mini_fat = Array::new()
+  let mini_fat = Array(capacity=0)
   if num_mini_fat_sectors > 0 && first_mini_fat_sector >= 0 {
     let mini_fat_bytes = read_chain_bytes(
       bytes, sector_size, first_mini_fat_sector, fat, warnings,
@@ -420,7 +424,7 @@ fn read_mini_stream(
 /// Get stream bytes for an entry by index
 pub fn cfb_get_stream_by_id(
   container : CFBContainer,
-  entry_id : Int,
+  entry_id : Int32,
 ) -> FixedArray[Byte]? {
   if entry_id < 0 || entry_id >= container.entries.length() {
     return None
@@ -482,7 +486,7 @@ pub fn cfb_find_entry(container : CFBContainer, name : String) -> CFBEntry? {
 /// Walk the sibling tree in-order, collecting entries
 fn cfb_walk_siblings(
   container : CFBContainer,
-  entry_id : Int,
+  entry_id : Int32,
   result : Array[CFBEntry],
 ) -> Unit {
   if entry_id < 0 || entry_id >= container.entries.length() {
@@ -500,7 +504,7 @@ pub fn cfb_list_children(
   container : CFBContainer,
   parent : CFBEntry,
 ) -> Array[CFBEntry] {
-  let result = Array::new()
+  let result = Array(capacity=0)
   cfb_walk_siblings(container, parent.child_id, result)
   result
 }

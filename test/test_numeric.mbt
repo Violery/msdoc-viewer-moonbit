@@ -74,7 +74,7 @@ test "Bit shift right" {
 
 ///|
 test "Logical shift right" {
-  let x = (0x80000000 : UInt) >> 1
+  let x = (0x80000000 : UInt32) >> 1
   // Logical: 0x80000000 >> 1 = 0x40000000 = 1073741824
   assert_eq(x.reinterpret_as_int(), 1073741824)
 }
@@ -141,7 +141,7 @@ test "FixedArray creation" {
 
 ///|
 test "FixedArray value copy semantics" {
-  let a : FixedArray[Int] = [1, 2, 3]
+  let a : FixedArray[Int32] = [1, 2, 3]
   let b = a
   b[0] = 99
   assert_eq(a[0], 99)
@@ -150,7 +150,7 @@ test "FixedArray value copy semantics" {
 
 ///|
 test "Array reference semantics" {
-  let a : Array[Int] = [1, 2, 3]
+  let a : Array[Int32] = [1, 2, 3]
   let b = a
   b[0] = 99
   assert_eq(a[0], 99)
@@ -159,13 +159,13 @@ test "Array reference semantics" {
 
 ///|
 test "UInt range" {
-  let max_uint : UInt = 0xFFFFFFFF
+  let max_uint : UInt32 = 0xFFFFFFFF
   assert_eq(max_uint.reinterpret_as_int(), -1)
 }
 
 ///|
 test "UInt overflow wrap" {
-  let max : UInt = 0xFFFFFFFF
+  let max : UInt32 = 0xFFFFFFFF
   let overflowed = max + 1
   assert_eq(overflowed.reinterpret_as_int(), 0)
 }
@@ -178,8 +178,8 @@ test "Byte conversion from negative Int" {
 
 ///|
 test "Int UInt mixed operations" {
-  let i : Int = 10
-  let u : UInt = 5
+  let i : Int32 = 10
+  let u : UInt32 = 5
   assert_eq(i + u.reinterpret_as_int(), 15)
 }
 
@@ -192,7 +192,7 @@ test "Arithmetic vs logical right shift" {
 
 ///|
 test "Map iteration order preserves insertion" {
-  let map : Map[String, Int] = {}
+  let map : Map[String, Int32] = Map([])
   map["c"] = 3
   map["a"] = 1
   map["b"] = 2
@@ -205,7 +205,7 @@ test "Map iteration order preserves insertion" {
 
 ///|
 test "Map length not size" {
-  let map : Map[String, Int] = { "x": 1, "y": 2 }
+  let map : Map[String, Int32] = { "x": 1, "y": 2 }
   assert_eq(map.length(), 2)
 }
 
@@ -218,7 +218,7 @@ test "String equal_ignore_ascii_case" {
 
 ///|
 test "StringBuilder append" {
-  let sb = StringBuilder::new()
+  let sb = StringBuilder::StringBuilder()
   sb <+ "hello"
   sb <+ " "
   sb <+ "world"
@@ -248,7 +248,7 @@ test "derive Debug" {
 
 ///|
 test "Array length not size" {
-  let arr : Array[Int] = [1, 2, 3]
+  let arr : Array[Int32] = [1, 2, 3]
   assert_eq(arr.length(), 3)
 }
 
@@ -271,8 +271,8 @@ test "to_owned for StringView" {
 
 ///|
 test "Map constructor" {
-  let m1 : Map[String, Int] = Map([], capacity=64)
-  let m2 : Map[String, Int] = {}
+  let m1 : Map[String, Int32] = Map([], capacity=64)
+  let m2 : Map[String, Int32] = Map([])
   assert_eq(m1.length(), 0)
   assert_eq(m2.length(), 0)
 }
@@ -307,7 +307,7 @@ test "Not operator" {
 
 ///|
 test "FixedArray fixed size" {
-  let a : FixedArray[Int] = [1, 2, 3]
+  let a : FixedArray[Int32] = [1, 2, 3]
   assert_eq(a.length(), 3)
   a[0] = 10
   assert_eq(a[0], 10)
@@ -315,7 +315,7 @@ test "FixedArray fixed size" {
 
 ///|
 test "Array dynamic size" {
-  let a : Array[Int] = [1, 2, 3]
+  let a : Array[Int32] = [1, 2, 3]
   a.push(4)
   a.push(5)
   assert_eq(a.length(), 5)

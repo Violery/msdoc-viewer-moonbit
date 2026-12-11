@@ -4,6 +4,7 @@
 
 ///|
 /// Image processing strategy type
+#derive(Debug, Eq)
 pub enum ImageStrategy {
   /// Convert to SVG using emf2svg/wmf2svg (default)
   EmfToSvg
@@ -15,7 +16,7 @@ pub enum ImageStrategy {
   DownloadLink
   /// Keep original format as-is (for native/platform rendering)
   KeepOriginal
-} derive(Debug, Eq)
+}
 
 ///|
 /// Image processing result
@@ -40,7 +41,7 @@ pub struct ImageProcessorConfig {
   /// Whether to try fallback strategies
   enable_fallback : Bool
   /// Maximum image size to process (bytes)
-  max_size : Int
+  max_size : Int32
   /// Custom MIME type mappings
   mime_overrides : Map[String, String]
 }
@@ -366,7 +367,7 @@ fn create_download_result(
 
 ///|
 /// Create download placeholder SVG with enhanced info
-fn create_download_placeholder_svg(size : Int, mime : String) -> String {
+fn create_download_placeholder_svg(size : Int32, mime : String) -> String {
   let size_display = if size > 1024 { "\{size / 1024}KB" } else { "\{size}B" }
 
   // Get format name from mime type

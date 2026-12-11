@@ -5,10 +5,10 @@
 ///|
 /// Piece table entry for FC to CP mapping
 pub struct PieceEntry {
-  cp_start : Int
-  cp_end : Int
-  fc_start : Int
-  fc_end : Int
+  cp_start : Int32
+  cp_end : Int32
+  fc_start : Int32
+  fc_end : Int32
   compressed : Bool
 }
 
@@ -16,7 +16,7 @@ pub struct PieceEntry {
 
 ///|
 /// fc may be a raw FC value (with compressed bit 30 set) from FKP rgfc arrays
-pub fn fc_to_cp(pieces : Array[PieceEntry], fc : Int) -> Int {
+pub fn fc_to_cp(pieces : Array[PieceEntry], fc : Int32) -> Int32 {
   let hinted_compressed = (fc & 0x40000000) != 0
   let fc_masked = fc & 0x3FFFFFFF
   let actual = if hinted_compressed { fc_masked / 2 } else { fc_masked }
@@ -71,7 +71,7 @@ pub fn fc_to_cp(pieces : Array[PieceEntry], fc : Int) -> Int {
 pub fn read_chpx_runs_fallback(
   word_bytes : FixedArray[Byte],
   table_bytes : FixedArray[Byte],
-  main_story_end : Int,
+  main_story_end : Int32,
   pieces : Array[PieceEntry],
 ) -> Array[ChpxRun] {
   let fib_reader = BinaryReader::make(word_bytes)
@@ -87,34 +87,34 @@ pub fn read_chpx_runs_fallback(
     return []
   }
 
-  let bytes_view = table_bytes.view(start=fc_chpx, end=fc_chpx + lcb_chpx)
+  let bytes_view = table_bytes.exact_view(start=fc_chpx, end=fc_chpx + lcb_chpx)
   let reader = BinaryReader::from_view(bytes_view)
   let count = (lcb_chpx - 4) / 8
   if count <= 0 {
     return []
   }
 
-  let pages : Array[Int] = Array::new()
+  let pages : Array[Int32] = Array(capacity=0)
   let pn_offset = (count + 1) * 4
   for i in 0..<count {
     pages.push(reader.u32(pn_offset + i * 4) & 0x3FFFFF)
   }
 
-  let runs : Array[ChpxRun] = Array::new()
+  let runs : Array[ChpxRun] = Array(capacity=0)
   for pn in pages {
-    let offset : Int = pn * 512
+    let offset : Int32 = pn * 512
     if offset + 512 > word_bytes.length() {
       continue
     }
     let page_reader = BinaryReader::from_view(
-      word_bytes.view(start=offset, end=offset + 512),
+      word_bytes.exact_view(start=offset, end=offset + 512),
     )
     let crun = page_reader.u8(511)
     if crun == 0 || crun > 200 {
       continue
     }
 
-    let rgfc : Array[Int] = Array::new()
+    let rgfc : Array[Int32] = Array(capacity=0)
     for i in 0..<(crun + 1) {
       rgfc.push(page_reader.u32(i * 4))
     }
@@ -156,7 +156,7 @@ pub fn read_chpx_runs_fallback(
 pub fn read_papx_runs_fallback(
   word_bytes : FixedArray[Byte],
   table_bytes : FixedArray[Byte],
-  main_story_end : Int,
+  main_story_end : Int32,
   pieces : Array[PieceEntry],
 ) -> Array[PapxRun] {
   let fib_reader = BinaryReader::make(word_bytes)
@@ -173,14 +173,14 @@ pub fn read_papx_runs_fallback(
     return []
   }
 
-  let bytes_view = table_bytes.view(start=fc_papx, end=fc_papx + lcb_papx)
+  let bytes_view = table_bytes.exact_view(start=fc_papx, end=fc_papx + lcb_papx)
   let reader = BinaryReader::from_view(bytes_view)
   let count = (lcb_papx - 4) / 8
   if count <= 0 {
     return []
   }
 
-  let pages : Array[Int] = Array::new()
+  let pages : Array[Int32] = Array(capacity=0)
   let pn_offset = (count + 1) * 4
   for i in 0..<count {
     pages.push(reader.u32(pn_offset + i * 4) & 0x3FFFFF)
@@ -188,21 +188,21 @@ pub fn read_papx_runs_fallback(
 
   // FKP pages are in the TABLE stream
 
-  let runs : Array[PapxRun] = Array::new()
+  let runs : Array[PapxRun] = Array(capacity=0)
   for pn in pages {
-    let offset : Int = pn * 512
+    let offset : Int32 = pn * 512
     if offset + 512 > word_bytes.length() {
       continue
     }
     let page_reader = BinaryReader::from_view(
-      word_bytes.view(start=offset, end=offset + 512),
+      word_bytes.exact_view(start=offset, end=offset + 512),
     )
     let cpara = page_reader.u8(511)
     if cpara > 0x1D {
       continue
     }
 
-    let rgfc = Array::new()
+    let rgfc = Array(capacity=0)
     for i in 0..<(cpara + 1) {
       rgfc.push(page_reader.u32(i * 4))
     }

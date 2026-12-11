@@ -3,28 +3,28 @@
 ///|
 /// FIB base header
 pub struct FIBBase {
-  w_ident : Int
-  n_fib : Int
-  lid : Int
-  pn_next : Int
-  flags : Int
-  env_flags : Int
+  w_ident : Int32
+  n_fib : Int32
+  lid : Int32
+  pn_next : Int32
+  flags : Int32
+  env_flags : Int32
   f_dot : Bool
   f_glsy : Bool
   f_complex : Bool
   f_has_pic : Bool
-  c_quick_saves : Int
+  c_quick_saves : Int32
   f_encrypted : Bool
-  f_which_tbl_stm : Int
+  f_which_tbl_stm : Int32
   f_read_only_recommended : Bool
   f_write_reservation : Bool
   f_ext_char : Bool
   f_load_override : Bool
   f_far_east : Bool
   f_obfuscated : Bool
-  n_fib_back : Int
-  l_key : Int
-  envr : Int
+  n_fib_back : Int32
+  l_key : Int32
+  envr : Int32
   f_mac : Bool
   f_empty_special : Bool
   f_load_override_page : Bool
@@ -33,229 +33,229 @@ pub struct FIBBase {
 ///|
 /// FIB long word values
 pub struct FIBRgLw {
-  raw : Array[Int]
-  cb_mac : Int
-  ccp_text : Int
-  ccp_ftn : Int
-  ccp_hdd : Int
-  ccp_mcr : Int
-  ccp_atn : Int
-  ccp_edn : Int
-  ccp_txbx : Int
-  ccp_hdr_txbx : Int
+  raw : Array[Int32]
+  cb_mac : Int32
+  ccp_text : Int32
+  ccp_ftn : Int32
+  ccp_hdd : Int32
+  ccp_mcr : Int32
+  ccp_atn : Int32
+  ccp_edn : Int32
+  ccp_txbx : Int32
+  ccp_hdr_txbx : Int32
 }
 
 ///|
 /// FC/LCB pair
 pub struct FcLcbPair {
   name : String
-  fc : Int
-  lcb : Int
-  index : Int
+  fc : Int32
+  lcb : Int32
+  index : Int32
 }
 
 ///|
 /// FIB FC/LCB table
 pub struct FIBRgFcLcb {
   pairs : Array[FcLcbPair]
-  fc_stshf_orig : Int
-  lcb_stshf_orig : Int
-  fc_stshf : Int
-  lcb_stshf : Int
-  fc_plcffnd_ref : Int
-  lcb_plcffnd_ref : Int
-  fc_plcffnd_txt : Int
-  lcb_plcffnd_txt : Int
-  fc_plcfand_ref : Int
-  lcb_plcfand_ref : Int
-  fc_plcfand_txt : Int
-  lcb_plcfand_txt : Int
-  fc_plcf_sed : Int
-  lcb_plcf_sed : Int
-  fc_plc_pad : Int
-  lcb_plc_pad : Int
-  fc_plcf_phe : Int
-  lcb_plcf_phe : Int
-  fc_sttbf_glsy : Int
-  lcb_sttbf_glsy : Int
-  fc_plcf_glsy : Int
-  lcb_plcf_glsy : Int
-  fc_plcf_hdd : Int
-  lcb_plcf_hdd : Int
-  fc_plcf_bte_chpx : Int
-  lcb_plcf_bte_chpx : Int
-  fc_plcf_bte_papx : Int
-  lcb_plcf_bte_papx : Int
-  fc_plcf_sea : Int
-  lcb_plcf_sea : Int
-  fc_sttbf_ffn : Int
-  lcb_sttbf_ffn : Int
-  fc_plcf_fld_mom : Int
-  lcb_plcf_fld_mom : Int
-  fc_plcf_fld_hdr : Int
-  lcb_plcf_fld_hdr : Int
-  fc_plcf_fld_ftn : Int
-  lcb_plcf_fld_ftn : Int
-  fc_plcf_fld_atn : Int
-  lcb_plcf_fld_atn : Int
-  fc_plcf_fld_mcr : Int
-  lcb_plcf_fld_mcr : Int
-  fc_sttbf_bkmk : Int
-  lcb_sttbf_bkmk : Int
-  fc_plcf_bkf : Int
-  lcb_plcf_bkf : Int
-  fc_plcf_bkl : Int
-  lcb_plcf_bkl : Int
-  fc_cmds : Int
-  lcb_cmds : Int
-  fc_sttbf_mcr : Int
-  lcb_sttbf_mcr : Int
-  fc_pr_drvr : Int
-  lcb_pr_drvr : Int
-  fc_pr_env_port : Int
-  lcb_pr_env_port : Int
-  fc_pr_env_land : Int
-  lcb_pr_env_land : Int
-  fc_wss : Int
-  lcb_wss : Int
-  fc_dop : Int
-  lcb_dop : Int
-  fc_sttbf_assoc : Int
-  lcb_sttbf_assoc : Int
-  fc_clx : Int
-  lcb_clx : Int
-  fc_plcf_pgd_ftn : Int
-  lcb_plcf_pgd_ftn : Int
-  fc_autosave_source : Int
-  lcb_autosave_source : Int
-  fc_grp_xst_atn_owners : Int
-  lcb_grp_xst_atn_owners : Int
-  fc_sttbf_atn_bkmk : Int
-  lcb_sttbf_atn_bkmk : Int
-  fc_plcf_spa_mom : Int
-  lcb_plcf_spa_mom : Int
-  fc_plcf_spa_hdr : Int
-  lcb_plcf_spa_hdr : Int
-  fc_plcf_atn_bkf : Int
-  lcb_plcf_atn_bkf : Int
-  fc_plcf_atn_bkl : Int
-  lcb_plcf_atn_bkl : Int
-  fc_pms : Int
-  lcb_pms : Int
-  fc_form_fld_sttbs : Int
-  lcb_form_fld_sttbs : Int
-  fc_plcfend_ref : Int
-  lcb_plcfend_ref : Int
-  fc_plcfend_txt : Int
-  lcb_plcfend_txt : Int
-  fc_plcf_fld_edn : Int
-  lcb_plcf_fld_edn : Int
-  fc_dgg_info : Int
-  lcb_dgg_info : Int
-  fc_sttbf_rmark : Int
-  lcb_sttbf_rmark : Int
-  fc_sttbf_caption : Int
-  lcb_sttbf_caption : Int
-  fc_sttbf_auto_caption : Int
-  lcb_sttbf_auto_caption : Int
-  fc_plcf_wkb : Int
-  lcb_plcf_wkb : Int
-  fc_plcf_spl : Int
-  lcb_plcf_spl : Int
-  fc_plcftxbx_txt : Int
-  lcb_plcftxbx_txt : Int
-  fc_plcf_fld_txbx : Int
-  lcb_plcf_fld_txbx : Int
-  fc_plcf_hdrtxbx_txt : Int
-  lcb_plcf_hdrtxbx_txt : Int
-  fc_plcffld_hdr_txbx : Int
-  lcb_plcffld_hdr_txbx : Int
-  fc_stw_user : Int
-  lcb_stw_user : Int
-  fc_sttb_ttmbd : Int
-  lcb_sttb_ttmbd : Int
-  fc_cookie_data : Int
-  lcb_cookie_data : Int
-  fc_pgd_mother_old_old : Int
-  lcb_pgd_mother_old_old : Int
-  fc_bkd_mother_old_old : Int
-  lcb_bkd_mother_old_old : Int
-  fc_pgd_ftn_old_old : Int
-  lcb_pgd_ftn_old_old : Int
-  fc_bkd_ftn_old_old : Int
-  lcb_bkd_ftn_old_old : Int
-  fc_pgd_edn_old_old : Int
-  lcb_pgd_edn_old_old : Int
-  fc_bkd_edn_old_old : Int
-  lcb_bkd_edn_old_old : Int
-  fc_sttbf_intl_fld : Int
-  lcb_sttbf_intl_fld : Int
-  fc_route_slip : Int
-  lcb_route_slip : Int
-  fc_sttb_saved_by : Int
-  lcb_sttb_saved_by : Int
-  fc_sttb_fnm : Int
-  lcb_sttb_fnm : Int
-  fc_plf_lst : Int
-  lcb_plf_lst : Int
-  fc_plf_lfo : Int
-  lcb_plf_lfo : Int
-  fc_plcf_txbx_bkd : Int
-  lcb_plcf_txbx_bkd : Int
-  fc_plcf_txbx_hdr_bkd : Int
-  lcb_plcf_txbx_hdr_bkd : Int
-  fc_doc_undo_word9 : Int
-  lcb_doc_undo_word9 : Int
-  fc_rgb_use : Int
-  lcb_rgb_use : Int
-  fc_usp : Int
-  lcb_usp : Int
-  fc_uskf : Int
-  lcb_uskf : Int
-  fc_plcupc_rgb_use : Int
-  lcb_plcupc_rgb_use : Int
-  fc_plcupc_usp : Int
-  lcb_plcupc_usp : Int
-  fc_sttb_glsy_style : Int
-  lcb_sttb_glsy_style : Int
-  fc_plgosl : Int
-  lcb_plgosl : Int
-  fc_plcocx : Int
-  lcb_plcocx : Int
-  fc_plcf_bte_lvc : Int
-  lcb_plcf_bte_lvc : Int
-  fc_dw_low_date_time : Int
-  lcb_dw_low_date_time : Int
-  fc_dw_high_date_time : Int
-  lcb_dw_high_date_time : Int
-  fc_plcf_lvc_pre10 : Int
-  lcb_plcf_lvc_pre10 : Int
-  fc_plcf_asumy : Int
-  lcb_plcf_asumy : Int
-  fc_plcf_gram : Int
-  lcb_plcf_gram : Int
-  fc_sttb_list_names : Int
-  lcb_sttb_list_names : Int
-  fc_sttbf_ussr : Int
-  lcb_sttbf_ussr : Int
+  fc_stshf_orig : Int32
+  lcb_stshf_orig : Int32
+  fc_stshf : Int32
+  lcb_stshf : Int32
+  fc_plcffnd_ref : Int32
+  lcb_plcffnd_ref : Int32
+  fc_plcffnd_txt : Int32
+  lcb_plcffnd_txt : Int32
+  fc_plcfand_ref : Int32
+  lcb_plcfand_ref : Int32
+  fc_plcfand_txt : Int32
+  lcb_plcfand_txt : Int32
+  fc_plcf_sed : Int32
+  lcb_plcf_sed : Int32
+  fc_plc_pad : Int32
+  lcb_plc_pad : Int32
+  fc_plcf_phe : Int32
+  lcb_plcf_phe : Int32
+  fc_sttbf_glsy : Int32
+  lcb_sttbf_glsy : Int32
+  fc_plcf_glsy : Int32
+  lcb_plcf_glsy : Int32
+  fc_plcf_hdd : Int32
+  lcb_plcf_hdd : Int32
+  fc_plcf_bte_chpx : Int32
+  lcb_plcf_bte_chpx : Int32
+  fc_plcf_bte_papx : Int32
+  lcb_plcf_bte_papx : Int32
+  fc_plcf_sea : Int32
+  lcb_plcf_sea : Int32
+  fc_sttbf_ffn : Int32
+  lcb_sttbf_ffn : Int32
+  fc_plcf_fld_mom : Int32
+  lcb_plcf_fld_mom : Int32
+  fc_plcf_fld_hdr : Int32
+  lcb_plcf_fld_hdr : Int32
+  fc_plcf_fld_ftn : Int32
+  lcb_plcf_fld_ftn : Int32
+  fc_plcf_fld_atn : Int32
+  lcb_plcf_fld_atn : Int32
+  fc_plcf_fld_mcr : Int32
+  lcb_plcf_fld_mcr : Int32
+  fc_sttbf_bkmk : Int32
+  lcb_sttbf_bkmk : Int32
+  fc_plcf_bkf : Int32
+  lcb_plcf_bkf : Int32
+  fc_plcf_bkl : Int32
+  lcb_plcf_bkl : Int32
+  fc_cmds : Int32
+  lcb_cmds : Int32
+  fc_sttbf_mcr : Int32
+  lcb_sttbf_mcr : Int32
+  fc_pr_drvr : Int32
+  lcb_pr_drvr : Int32
+  fc_pr_env_port : Int32
+  lcb_pr_env_port : Int32
+  fc_pr_env_land : Int32
+  lcb_pr_env_land : Int32
+  fc_wss : Int32
+  lcb_wss : Int32
+  fc_dop : Int32
+  lcb_dop : Int32
+  fc_sttbf_assoc : Int32
+  lcb_sttbf_assoc : Int32
+  fc_clx : Int32
+  lcb_clx : Int32
+  fc_plcf_pgd_ftn : Int32
+  lcb_plcf_pgd_ftn : Int32
+  fc_autosave_source : Int32
+  lcb_autosave_source : Int32
+  fc_grp_xst_atn_owners : Int32
+  lcb_grp_xst_atn_owners : Int32
+  fc_sttbf_atn_bkmk : Int32
+  lcb_sttbf_atn_bkmk : Int32
+  fc_plcf_spa_mom : Int32
+  lcb_plcf_spa_mom : Int32
+  fc_plcf_spa_hdr : Int32
+  lcb_plcf_spa_hdr : Int32
+  fc_plcf_atn_bkf : Int32
+  lcb_plcf_atn_bkf : Int32
+  fc_plcf_atn_bkl : Int32
+  lcb_plcf_atn_bkl : Int32
+  fc_pms : Int32
+  lcb_pms : Int32
+  fc_form_fld_sttbs : Int32
+  lcb_form_fld_sttbs : Int32
+  fc_plcfend_ref : Int32
+  lcb_plcfend_ref : Int32
+  fc_plcfend_txt : Int32
+  lcb_plcfend_txt : Int32
+  fc_plcf_fld_edn : Int32
+  lcb_plcf_fld_edn : Int32
+  fc_dgg_info : Int32
+  lcb_dgg_info : Int32
+  fc_sttbf_rmark : Int32
+  lcb_sttbf_rmark : Int32
+  fc_sttbf_caption : Int32
+  lcb_sttbf_caption : Int32
+  fc_sttbf_auto_caption : Int32
+  lcb_sttbf_auto_caption : Int32
+  fc_plcf_wkb : Int32
+  lcb_plcf_wkb : Int32
+  fc_plcf_spl : Int32
+  lcb_plcf_spl : Int32
+  fc_plcftxbx_txt : Int32
+  lcb_plcftxbx_txt : Int32
+  fc_plcf_fld_txbx : Int32
+  lcb_plcf_fld_txbx : Int32
+  fc_plcf_hdrtxbx_txt : Int32
+  lcb_plcf_hdrtxbx_txt : Int32
+  fc_plcffld_hdr_txbx : Int32
+  lcb_plcffld_hdr_txbx : Int32
+  fc_stw_user : Int32
+  lcb_stw_user : Int32
+  fc_sttb_ttmbd : Int32
+  lcb_sttb_ttmbd : Int32
+  fc_cookie_data : Int32
+  lcb_cookie_data : Int32
+  fc_pgd_mother_old_old : Int32
+  lcb_pgd_mother_old_old : Int32
+  fc_bkd_mother_old_old : Int32
+  lcb_bkd_mother_old_old : Int32
+  fc_pgd_ftn_old_old : Int32
+  lcb_pgd_ftn_old_old : Int32
+  fc_bkd_ftn_old_old : Int32
+  lcb_bkd_ftn_old_old : Int32
+  fc_pgd_edn_old_old : Int32
+  lcb_pgd_edn_old_old : Int32
+  fc_bkd_edn_old_old : Int32
+  lcb_bkd_edn_old_old : Int32
+  fc_sttbf_intl_fld : Int32
+  lcb_sttbf_intl_fld : Int32
+  fc_route_slip : Int32
+  lcb_route_slip : Int32
+  fc_sttb_saved_by : Int32
+  lcb_sttb_saved_by : Int32
+  fc_sttb_fnm : Int32
+  lcb_sttb_fnm : Int32
+  fc_plf_lst : Int32
+  lcb_plf_lst : Int32
+  fc_plf_lfo : Int32
+  lcb_plf_lfo : Int32
+  fc_plcf_txbx_bkd : Int32
+  lcb_plcf_txbx_bkd : Int32
+  fc_plcf_txbx_hdr_bkd : Int32
+  lcb_plcf_txbx_hdr_bkd : Int32
+  fc_doc_undo_word9 : Int32
+  lcb_doc_undo_word9 : Int32
+  fc_rgb_use : Int32
+  lcb_rgb_use : Int32
+  fc_usp : Int32
+  lcb_usp : Int32
+  fc_uskf : Int32
+  lcb_uskf : Int32
+  fc_plcupc_rgb_use : Int32
+  lcb_plcupc_rgb_use : Int32
+  fc_plcupc_usp : Int32
+  lcb_plcupc_usp : Int32
+  fc_sttb_glsy_style : Int32
+  lcb_sttb_glsy_style : Int32
+  fc_plgosl : Int32
+  lcb_plgosl : Int32
+  fc_plcocx : Int32
+  lcb_plcocx : Int32
+  fc_plcf_bte_lvc : Int32
+  lcb_plcf_bte_lvc : Int32
+  fc_dw_low_date_time : Int32
+  lcb_dw_low_date_time : Int32
+  fc_dw_high_date_time : Int32
+  lcb_dw_high_date_time : Int32
+  fc_plcf_lvc_pre10 : Int32
+  lcb_plcf_lvc_pre10 : Int32
+  fc_plcf_asumy : Int32
+  lcb_plcf_asumy : Int32
+  fc_plcf_gram : Int32
+  lcb_plcf_gram : Int32
+  fc_sttb_list_names : Int32
+  lcb_sttb_list_names : Int32
+  fc_sttbf_ussr : Int32
+  lcb_sttbf_ussr : Int32
 }
 
 ///|
 /// FIB complete structure
 pub struct FIB {
   base : FIBBase
-  csw : Int
-  cslw : Int
-  cb_rg_fc_lcb : Int
-  csw_new : Int
-  n_fib_new : Int
+  csw : Int32
+  cslw : Int32
+  cb_rg_fc_lcb : Int32
+  csw_new : Int32
+  n_fib_new : Int32
   fib_rg_lw : FIBRgLw
   fib_rg_fc_lcb : FIBRgFcLcb
 }
 
 ///|
 /// FIB FC/LCB field names
-fn fib_fc_lcb_name(index : Int) -> String {
+fn fib_fc_lcb_name(index : Int32) -> String {
   match index {
     0 => "StshfOrig"
     1 => "Stshf"
@@ -401,7 +401,7 @@ fn parse_fib_base(reader : BinaryReader) -> FIBBase {
 /// Parse FIB RgLw
 fn parse_fib_rg_lw(bytes : ArrayView[Byte]) -> FIBRgLw {
   let reader = BinaryReader::from_view(bytes)
-  let dwords = Array::new()
+  let dwords = Array(capacity=0)
   let mut i = 0
   while i + 4 <= bytes.length() {
     dwords.push(reader.i32(i))
@@ -459,20 +459,20 @@ fn parse_fib_rg_lw(bytes : ArrayView[Byte]) -> FIBRgLw {
 
 ///|
 /// Parse FIB RgFcLcb
-fn parse_fib_rg_fc_lcb(bytes : ArrayView[Byte], count : Int) -> FIBRgFcLcb {
+fn parse_fib_rg_fc_lcb(bytes : ArrayView[Byte], count : Int32) -> FIBRgFcLcb {
   let reader = BinaryReader::from_view(bytes)
-  let pairs = Array::new()
+  let pairs = Array(capacity=0)
   let mut i = 0
   while i < count && i * 8 + 8 <= bytes.length() {
     let fc = reader.u32(i * 8)
     let lcb = reader.u32(i * 8 + 4)
     let name = fib_fc_lcb_name(i)
-    pairs.push(FcLcbPair::{ name, fc, lcb, index: i })
+    pairs.push(FcLcbPair::{ name, fc, lcb, index: i, })
     i += 1
   }
 
   // Helper to get fc/lcb by index
-  fn get_fc_lcb(pairs : Array[FcLcbPair], index : Int) -> (Int, Int) {
+  fn get_fc_lcb(pairs : Array[FcLcbPair], index : Int32) -> (Int32, Int32) {
     if index < pairs.length() {
       (pairs[index].fc, pairs[index].lcb)
     } else {

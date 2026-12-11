@@ -8,7 +8,7 @@
 
 ///|
 /// JS can then write bytes directly at this pointer.
-pub fn alloc_input_buffer(size : Int) -> FixedArray[Byte] {
+pub fn alloc_input_buffer(size : Int32) -> FixedArray[Byte] {
   FixedArray::make(size, b'\x00')
 }
 

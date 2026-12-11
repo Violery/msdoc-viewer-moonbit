@@ -1,12 +1,12 @@
 ///|
 /// Font Family Name (FFN) record
 pub struct Font {
-  index : Int
-  cb_fn_m1 : Int
-  ffid : Int
-  weight : Int
-  charset : Int
-  ixch_sz_alt : Int
+  index : Int32
+  cb_fn_m1 : Int32
+  ffid : Int32
+  weight : Int32
+  charset : Int32
+  ixch_sz_alt : Int32
   panose : ArrayView[Byte]
   font_signature : ArrayView[Byte]
   name : String
@@ -16,8 +16,8 @@ pub struct Font {
 ///|
 /// STTBF_FFN header
 pub struct FontsHeader {
-  c_data : Int
-  cb_extra : Int
+  c_data : Int32
+  cb_extra : Int32
 }
 
 ///|
@@ -31,14 +31,14 @@ pub struct FontsCollection {
 /// Result of decode_utf16_z: string value and next read offset
 pub struct Utf16ZResult {
   value : String
-  next_offset : Int
+  next_offset : Int32
 }
 
 ///| Read a null-terminated UTF-16LE string starting at offset.
 
 ///|
 /// Returns the decoded string and the offset past the null terminator.
-fn decode_utf16_z(bytes : FixedArray[Byte], offset : Int) -> Utf16ZResult {
+fn decode_utf16_z(bytes : FixedArray[Byte], offset : Int32) -> Utf16ZResult {
   let mut end = offset
   while end + 1 < bytes.length() {
     if bytes[end] == 0 && bytes[end + 1] == 0 {
@@ -54,14 +54,14 @@ fn decode_utf16_z(bytes : FixedArray[Byte], offset : Int) -> Utf16ZResult {
   } else {
     bytes.length()
   }
-  Utf16ZResult::{ value, next_offset }
+  Utf16ZResult::{ value, next_offset, }
 }
 
 ///| Parse a single FFN (Font Family Name) record.
 
 ///|
 /// Returns null if record_bytes is empty.
-fn parse_ffn(record_bytes : FixedArray[Byte], index : Int) -> Font? {
+fn parse_ffn(record_bytes : FixedArray[Byte], index : Int32) -> Font? {
   if record_bytes.length() == 0 {
     return None
   }
@@ -83,7 +83,7 @@ fn parse_ffn(record_bytes : FixedArray[Byte], index : Int) -> Font? {
       record_bytes.length() - names_offset,
     )
     let parts = String::split(full, "\u{0000}")
-    let non_empty = Array::new()
+    let non_empty = Array(capacity=0)
     for part in parts {
       if part.length() > 0 {
         non_empty.push(part.to_owned())
@@ -125,13 +125,13 @@ fn parse_ffn(record_bytes : FixedArray[Byte], index : Int) -> Font? {
 /// fib_rg_fc_lcb: the FIB FC/LCB table containing fc_sttbf_ffn and lcb_sttbf_ffn.
 pub fn parse_fonts(
   table_bytes : FixedArray[Byte],
-  fc_sttbf_ffn : Int,
-  lcb_sttbf_ffn : Int,
+  fc_sttbf_ffn : Int32,
+  lcb_sttbf_ffn : Int32,
 ) -> FontsCollection {
   if fc_sttbf_ffn < 0 ||
     lcb_sttbf_ffn <= 0 ||
     fc_sttbf_ffn + lcb_sttbf_ffn > table_bytes.length() {
-    return FontsCollection::{ header: None, fonts: [] }
+    return FontsCollection::{ header: None, fonts: [], }
   }
   let bytes = FixedArray::makei(lcb_sttbf_ffn, fn(i) {
     table_bytes[fc_sttbf_ffn + i]
@@ -140,7 +140,7 @@ pub fn parse_fonts(
   let c_data = reader.u16(0)
   let cb_extra = reader.u16(2)
   let mut offset = 4
-  let fonts = Array::new()
+  let fonts = Array(capacity=0)
   let mut i = 0
   while i < c_data && offset < bytes.length() {
     let cb_fn_m1 = reader.u8(offset)
@@ -160,12 +160,12 @@ pub fn parse_fonts(
     offset += record_length + cb_extra
     i += 1
   }
-  FontsCollection::{ header: Some(FontsHeader::{ c_data, cb_extra }), fonts }
+  FontsCollection::{ header: Some(FontsHeader::{ c_data, cb_extra, }), fonts, }
 }
 
 ///|
 /// Look up a font by its index in the collection.
-pub fn font_by_index(collection : FontsCollection, index : Int) -> Font? {
+pub fn font_by_index(collection : FontsCollection, index : Int32) -> Font? {
   if index < 0 || index >= collection.fonts.length() {
     None
   } else {
@@ -178,7 +178,7 @@ pub fn font_by_index(collection : FontsCollection, index : Int) -> Font? {
 pub fn parse_fonts_from_fib(
   table_bytes : FixedArray[Byte],
   fib_reader : BinaryReader,
-  fib_rgfc_lcb_start : Int,
+  fib_rgfc_lcb_start : Int32,
 ) -> FontsCollection {
   // SttbfFfn is entry 15 in FibRgFcLcb
   let fc_sttbf_ffn = fib_reader.u32(fib_rgfc_lcb_start + 15 * 8)
@@ -186,7 +186,7 @@ pub fn parse_fonts_from_fib(
   if fc_sttbf_ffn < 0 ||
     lcb_sttbf_ffn <= 0 ||
     fc_sttbf_ffn + lcb_sttbf_ffn > table_bytes.length() {
-    return FontsCollection::{ header: None, fonts: [] }
+    return FontsCollection::{ header: None, fonts: [], }
   }
   parse_fonts(table_bytes, fc_sttbf_ffn, lcb_sttbf_ffn)
 }

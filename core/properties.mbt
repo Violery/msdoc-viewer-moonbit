@@ -5,14 +5,14 @@
 pub struct CharState {
   bold : Bool
   italic : Bool
-  underline : Int
+  underline : Int32
   strike : Bool
   double_strike : Bool
-  font_size : Int
-  font_family_id : Int
+  font_size : Int32
+  font_family_id : Int32
   font_family : String
-  color : Int
-  highlight : Int
+  color : Int32
+  highlight : Int32
   superscript : Bool
   subscript : Bool
   hidden : Bool
@@ -22,14 +22,14 @@ pub struct CharState {
   shadow : Bool
   emboss : Bool
   imprint : Bool
-  spacing : Int
-  position_half_points : Int
-  scale : Int
-  picture_offset : Int
+  spacing : Int32
+  position_half_points : Int32
+  scale : Int32
+  picture_offset : Int32
   rtl : Bool
   bold_bi : Bool
   italic_bi : Bool
-  char_style_id : Int
+  char_style_id : Int32
   is_ole2 : Bool
   is_data : Bool
   is_object : Bool
@@ -38,71 +38,71 @@ pub struct CharState {
 ///|
 /// Paragraph state
 pub struct ParaState {
-  align : Int
-  indent_left : Int
-  indent_right : Int
-  indent_first : Int
-  space_before : Int
-  space_after : Int
-  line_spacing : Int
+  align : Int32
+  indent_left : Int32
+  indent_right : Int32
+  indent_first : Int32
+  space_before : Int32
+  space_after : Int32
+  line_spacing : Int32
   keep_with_next : Bool
   keep_together : Bool
   page_break_before : Bool
   widow_control : Bool
-  tab_stops : Array[Int]
-  style_id : Int
-  itap : Int
+  tab_stops : Array[Int32]
+  style_id : Int32
+  itap : Int32
   table_row_end : Bool
   inner_table_cell : Bool
   inner_table_row_end : Bool
   in_table : Bool
-  dtap : Int
-  list_level : Int
-  list_id : Int
+  dtap : Int32
+  list_level : Int32
+  list_id : Int32
   rtl_para : Bool
   adjust_right : Bool
-  border_top : Int
-  border_left : Int
-  border_bottom : Int
-  border_right : Int
-  border_between : Int
-  border_bar : Int
-  shading : Int
-  frame_left : Int
-  frame_top : Int
-  frame_width : Int
-  frame_height : Int
-  frame_position : Int
-  frame_wrap : Int
+  border_top : Int32
+  border_left : Int32
+  border_bottom : Int32
+  border_right : Int32
+  border_between : Int32
+  border_bar : Int32
+  shading : Int32
+  frame_left : Int32
+  frame_top : Int32
+  frame_width : Int32
+  frame_height : Int32
+  frame_position : Int32
+  frame_wrap : Int32
   spacing_before_auto : Bool
   spacing_after_auto : Bool
-  distance_from_text_y : Int
-  distance_from_text_x : Int
+  distance_from_text_y : Int32
+  distance_from_text_x : Int32
   locked : Bool
-  outline_level : Int
+  outline_level : Int32
 }
 
 ///|
 /// Table state
 pub struct TableState {
-  style_id : Int
-  indent : Int
-  cell_margins : Array[Int]
-  grid_columns : Array[Int]
-  left_indent : Int
-  row_height : Int
-  alignment : Int
-  table_width : Int
+  style_id : Int32
+  indent : Int32
+  cell_margins : Array[Int32]
+  grid_columns : Array[Int32]
+  left_indent : Int32
+  row_height : Int32
+  alignment : Int32
+  table_width : Int32
   def_table_bytes : Array[Byte]
   operations : Array[DecodedProperty]
-  table_shading : Int
-  cell_padding : Array[Int]
+  table_shading : Int32
+  cell_padding : Array[Int32]
 }
 
 ///|
 /// Convert character properties to state
 pub fn char_props_to_state(props : Array[Byte]) -> CharState {
-  let view = props.view()
+  let view = props.exact_view()
   let decoded = decode_grpprl(view)
   char_props_from_decoded(decoded)
 }
@@ -222,7 +222,7 @@ pub fn char_props_from_decoded(decoded : Array[DecodedProperty]) -> CharState {
 ///|
 /// Convert paragraph properties to state
 pub fn para_props_to_state(props : Array[Byte]) -> ParaState {
-  let view = props.view()
+  let view = props.exact_view()
   let decoded = decode_grpprl(view)
   para_props_from_decoded(decoded)
 }
@@ -506,28 +506,28 @@ fn table_props_from_decoded_impl(
 ///|
 /// Table cell definition from defTable bytes
 pub struct TableCellDef {
-  index : Int
-  width : Int
-  left_boundary : Int
-  right_boundary : Int
-  merge : Int
-  vert_merge : Int
-  vert_align : Int
+  index : Int32
+  width : Int32
+  left_boundary : Int32
+  right_boundary : Int32
+  merge : Int32
+  vert_merge : Int32
+  vert_align : Int32
   borders : Array[Byte]
   shading : Array[Byte]
   fit_text : Bool
   no_wrap : Bool
   hide_mark : Bool
-  text_flow : Int
+  text_flow : Int32
 }
 
 ///|
 /// Apply a callback to a range of table cells
 fn range_apply_cells(
   cells : Array[TableCellDef],
-  first : Int,
-  lim : Int,
-  callback : (TableCellDef, Int) -> TableCellDef,
+  first : Int32,
+  lim : Int32,
+  callback : (TableCellDef, Int32) -> TableCellDef,
 ) -> Unit {
   let f = if first < 0 { 0 } else { first }
   let l = if lim < f { f } else { lim }
@@ -548,7 +548,7 @@ pub fn apply_table_state_to_cells(
     return []
   }
 
-  let reader = BinaryReader::from_view(bytes.view())
+  let reader = BinaryReader::from_view(bytes.exact_view())
   let cb = reader.u16(0)
   let num_cols = reader.u8(2)
 
@@ -558,7 +558,7 @@ pub fn apply_table_state_to_cells(
 
   // Read rgdxaCenter: (numCols+1) x i16
   let rgdxa_start = 3
-  let cells = Array::new()
+  let cells = Array(capacity=0)
 
   let tc80_start = rgdxa_start + (num_cols + 1) * 2
   let tc_record_size = 20
@@ -608,7 +608,7 @@ pub fn apply_table_state_to_cells(
   }
 
   // Helper to get range from operation (uses parsed range if available, else bit-pack)
-  let get_range = fn(op : DecodedProperty) -> (Int, Int) {
+  let get_range = fn(op : DecodedProperty) -> (Int32, Int32) {
     match op.range {
       Some(r) => (r.first, r.lim)
       None => (op.value.land(0xFF), (op.value >> 8) & 0xFF)
@@ -885,25 +885,25 @@ pub fn apply_table_state_to_cells(
 
 ///|
 /// CSS text align
-pub fn css_text_align(value : Int) -> String {
+pub fn css_text_align(value : Int32) -> String {
   alignment_css(value)
 }
 
 ///|
 /// CSS underline
-pub fn css_underline(value : Int) -> String {
+pub fn css_underline(value : Int32) -> String {
   underline_name(value)
 }
 
 ///|
 /// CSS vertical align
-pub fn css_vertical_align(value : Int) -> String {
+pub fn css_vertical_align(value : Int32) -> String {
   vertical_align_css(value)
 }
 
 ///|
 /// COLOR_INDEX_MAP - standard Word color index to hex
-pub fn color_index_to_hex(index : Int) -> String {
+pub fn color_index_to_hex(index : Int32) -> String {
   match index {
     0 => "#666"
     1 => "#000000"
@@ -928,7 +928,7 @@ pub fn color_index_to_hex(index : Int) -> String {
 
 ///|
 /// HIGHLIGHT_COLOR_MAP - highlight index to background color
-pub fn highlight_color_to_hex(index : Int) -> String {
+pub fn highlight_color_to_hex(index : Int32) -> String {
   match index {
     0 => ""
     1 => "#000000"

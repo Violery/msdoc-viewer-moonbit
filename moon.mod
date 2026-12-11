@@ -17,7 +17,7 @@ keywords = [
   "word-document",
   "document-processing",
   "wasm",
-  "multi-target"
+  "multi-target",
 ]
 
 description = "High-performance MS-DOC (.doc binary Word) parser and renderer for MoonBit, supporting JS, WASM, and WASM-GC backends with Web Worker support"

@@ -4,33 +4,33 @@
 /// Uses ArrayView for zero-copy slicing.
 pub struct BinaryReader {
   bytes : ArrayView[Byte]
-  length : Int
+  length : Int32
 }
 
 ///|
 /// Create a BinaryReader from a FixedArray (converts to view, zero-copy)
 pub fn BinaryReader::make(bytes : FixedArray[Byte]) -> BinaryReader {
-  let view = bytes.view()
-  { bytes: view, length: view.length() }
+  let view = bytes.exact_view()
+  { bytes: view, length: view.length(), }
 }
 
 ///|
 /// Create a BinaryReader directly from an ArrayView (zero-copy)
 pub fn BinaryReader::from_view(view : ArrayView[Byte]) -> BinaryReader {
-  { bytes: view, length: view.length() }
+  { bytes: view, length: view.length(), }
 }
 
 ///|
 pub fn BinaryReader::ensure(
   self : BinaryReader,
-  offset : Int,
-  size : Int,
+  offset : Int32,
+  size : Int32,
 ) -> Bool {
   offset >= 0 && offset + size <= self.length
 }
 
 ///|
-pub fn BinaryReader::u8(self : BinaryReader, offset : Int) -> Int {
+pub fn BinaryReader::u8(self : BinaryReader, offset : Int32) -> Int32 {
   if self.ensure(offset, 1) {
     self.bytes[offset].to_int()
   } else {
@@ -39,7 +39,7 @@ pub fn BinaryReader::u8(self : BinaryReader, offset : Int) -> Int {
 }
 
 ///|
-pub fn BinaryReader::i8(self : BinaryReader, offset : Int) -> Int {
+pub fn BinaryReader::i8(self : BinaryReader, offset : Int32) -> Int32 {
   let raw = self.u8(offset)
   if raw >= 0x80 {
     raw - 0x100
@@ -49,7 +49,7 @@ pub fn BinaryReader::i8(self : BinaryReader, offset : Int) -> Int {
 }
 
 ///|
-pub fn BinaryReader::u16(self : BinaryReader, offset : Int) -> Int {
+pub fn BinaryReader::u16(self : BinaryReader, offset : Int32) -> Int32 {
   if self.ensure(offset, 2) {
     self.bytes[offset].to_int() | (self.bytes[offset + 1].to_int() << 8)
   } else {
@@ -58,7 +58,7 @@ pub fn BinaryReader::u16(self : BinaryReader, offset : Int) -> Int {
 }
 
 ///|
-pub fn BinaryReader::i16(self : BinaryReader, offset : Int) -> Int {
+pub fn BinaryReader::i16(self : BinaryReader, offset : Int32) -> Int32 {
   let raw = self.u16(offset)
   if raw >= 0x8000 {
     raw - 0x10000
@@ -68,7 +68,7 @@ pub fn BinaryReader::i16(self : BinaryReader, offset : Int) -> Int {
 }
 
 ///|
-pub fn BinaryReader::u32(self : BinaryReader, offset : Int) -> Int {
+pub fn BinaryReader::u32(self : BinaryReader, offset : Int32) -> Int32 {
   if self.ensure(offset, 4) {
     self.bytes[offset].to_int() |
     (self.bytes[offset + 1].to_int() << 8) |
@@ -80,12 +80,12 @@ pub fn BinaryReader::u32(self : BinaryReader, offset : Int) -> Int {
 }
 
 ///|
-pub fn BinaryReader::i32(self : BinaryReader, offset : Int) -> Int {
+pub fn BinaryReader::i32(self : BinaryReader, offset : Int32) -> Int32 {
   self.u32(offset)
 }
 
 ///|
-pub fn BinaryReader::u64(self : BinaryReader, offset : Int) -> Int64 {
+pub fn BinaryReader::u64(self : BinaryReader, offset : Int32) -> Int64 {
   let lo = self.u32(offset).to_int64()
   let hi = self.u32(offset + 4).to_int64()
   hi * 0x100000000L + lo
@@ -95,13 +95,13 @@ pub fn BinaryReader::u64(self : BinaryReader, offset : Int) -> Int64 {
 /// Get a zero-copy view of a byte range (no allocation)
 pub fn BinaryReader::slice(
   self : BinaryReader,
-  offset : Int,
-  length : Int,
+  offset : Int32,
+  length : Int32,
 ) -> ArrayView[Byte] {
   if self.ensure(offset, length) {
-    self.bytes.view(start=offset, end=offset + length)
+    self.bytes.exact_view(start=offset, end=offset + length)
   } else {
-    self.bytes.view(start=0, end=0)
+    self.bytes.exact_view(start=0, end=0)
   }
 }
 
@@ -150,13 +150,13 @@ test "BinaryReader slice" {
 /// 读取 UTF-16LE 字符串
 pub fn BinaryReader::utf16le(
   self : BinaryReader,
-  offset : Int,
-  byte_length : Int,
+  offset : Int32,
+  byte_length : Int32,
 ) -> String {
   if !self.ensure(offset, byte_length) {
     return ""
   }
-  let result = StringBuilder::new()
+  let result = StringBuilder::StringBuilder()
   let mut i = 0
   while i + 1 < byte_length {
     let lo = self.bytes[offset + i].to_int()
@@ -198,13 +198,13 @@ pub fn BinaryReader::utf16le(
 /// 读取 Latin1/Windows-1252 字符串
 pub fn BinaryReader::latin1(
   self : BinaryReader,
-  offset : Int,
-  byte_length : Int,
+  offset : Int32,
+  byte_length : Int32,
 ) -> String {
   if !self.ensure(offset, byte_length) {
     return ""
   }
-  let result = StringBuilder::new()
+  let result = StringBuilder::StringBuilder()
   let mut i = 0
   while i < byte_length {
     let code = self.bytes[offset + i].to_int()
@@ -236,13 +236,13 @@ pub fn BinaryReader::latin1(
 /// 读取 ASCII 字符串
 pub fn BinaryReader::ascii(
   self : BinaryReader,
-  offset : Int,
-  byte_length : Int,
+  offset : Int32,
+  byte_length : Int32,
 ) -> String {
   if !self.ensure(offset, byte_length) {
     return ""
   }
-  let result = StringBuilder::new()
+  let result = StringBuilder::StringBuilder()
   let mut i = 0
   while i < byte_length {
     let code = self.bytes[offset + i].to_int()
@@ -264,8 +264,8 @@ pub fn BinaryReader::ascii(
 /// 读取 UTF-16Z 字符串 (以 null 结尾)
 pub fn BinaryReader::utf16z(
   self : BinaryReader,
-  offset : Int,
-  byte_length : Int,
+  offset : Int32,
+  byte_length : Int32,
 ) -> String {
   if !self.ensure(offset, byte_length) {
     return ""
@@ -287,11 +287,11 @@ pub fn BinaryReader::utf16z(
 /// 读取数组
 pub fn[T] BinaryReader::array(
   self : BinaryReader,
-  offset : Int,
-  count : Int,
-  read_fn : (BinaryReader, Int) -> T,
+  offset : Int32,
+  count : Int32,
+  read_fn : (BinaryReader, Int32) -> T,
 ) -> Array[T] {
-  let out = Array::new()
+  let out = Array(capacity=0)
   let mut i = 0
   while i < count {
     out.push(read_fn(self, offset + i))
